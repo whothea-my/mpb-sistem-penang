@@ -1318,3 +1318,47 @@ svg.map .dz.k5{fill:var(--k5);fill-opacity:1}.leg i.k5{background:var(--k5)}.tip
 .mtip dd small{display:block;font-weight:600;color:var(--mute)}
 .kleg .lgi{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;margin-right:6px}
 .kline{display:flex;align-items:center}
+
+/* ---- 4 angka atas: lebih padat, boleh klik ---- */
+.psf{gap:12px}
+.psf .pf{padding:11px 14px;min-height:0;border-radius:14px;align-items:center;gap:10px;text-decoration:none;color:inherit;text-align:left;font:inherit;transition:transform .15s,box-shadow .15s}
+.psf .pf .pft{min-width:0}
+.psf .pf b{font-size:21px;line-height:1.1;letter-spacing:-.02em;font-weight:800}
+.psf .pf b small.u{font-size:12px;font-weight:700}
+.psf .pf span{display:block;font-size:12px;font-weight:500;line-height:1.35;margin-top:2px;opacity:.85}
+.psf .pf span b{font-size:12px;letter-spacing:0;font-weight:800}
+.psf .pf svg.ring{width:34px;height:34px;flex:none}
+.psf .pf svg.spark{height:18px;width:96px;margin-top:4px;display:block}
+.psf .pf .trd{display:none}
+.psf a.pf,.psf button.pf{cursor:pointer;border:0}
+.psf a.pf:hover,.psf button.pf:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(15,30,80,.14)}
+.psf a.pf:focus-visible,.psf button.pf:focus-visible{outline:2px solid var(--pri,#1d4ed8);outline-offset:2px}
+.pf .pfgo{display:block;font-style:normal;font-size:11px;font-weight:700;margin-top:4px;opacity:.7}
+.pf:hover .pfgo{opacity:1}
+
+/* ---- Dashboard pengurusan ---- */
+.mgmt{margin:0 0 18px}
+.mgmt .mhd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:8px}
+.mgmt .mhd h2{margin:0}
+.mpills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mpill{font-size:12px;padding:3px 10px;border-radius:999px;background:#eef2f9;color:#334}
+.mpill b{font-weight:800}
+.mpill.ok{background:#e6f6ee;color:#0f6b3d}.mpill.warn{background:#fff4dc;color:#8a5a00}.mpill.bad{background:#fde8e8;color:#a61b1b}.mpill.none{background:#eef0f4;color:#556}
+.msep{width:1px;height:16px;background:#d6dbe6;margin:0 4px}
+.mgt td{vertical-align:top;font-size:13px}
+.mgt .sn{display:block;font-size:12px;color:#556;max-width:280px}
+.mgt .pmw{font-size:12px;line-height:1.5}
+.tvk{display:inline-block;position:relative;width:90px;height:8px;border-radius:6px;background:#e7ebf3;vertical-align:middle;overflow:visible}
+.tvk i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--pri,#1d4ed8)}
+.tvk u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#111;text-decoration:none}
+.mfeed{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mfeed h3{font-size:14px;margin:4px 0 8px}
+.mfeed .feed{max-height:360px;overflow:auto}
+.mfeed .ftx{font-size:13px;margin-top:2px;color:#223}
+@media (max-width:900px){.mfeed{grid-template-columns:1fr}}
+.psf .pf span b{display:inline;font-size:inherit}
+.mgt td:first-child{min-width:260px}
+.mgt td.pmw{min-width:170px}
+.mgt td:first-child{min-width:200px;max-width:300px}
+.mgt td.pmw{min-width:150px}
+.mgt .btn.sm{padding:4px 10px}
