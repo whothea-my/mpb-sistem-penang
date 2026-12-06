@@ -636,9 +636,10 @@ function roleFigs(h, mg) {
 }
 
 // ---------- Dashboard pengurusan (Sekretariat, Pengurusan atasan, Pengurus teras/agenda) ----------
-function mgmtBlock(mg) {
+function mgmtBlock(mg, extra = []) {
   const s = mg.summary, R = mg.rows;
-  const tB = tabBar("um", [["pm", "Prestasi PM/APM", s.late || ""], ["prog", "Program & inisiatif", s.pWarn + s.pBad || ""], ["feed", "Laporan PM/APM", s.openComments || ""]]);
+  // Susunan tab: prestasi PM/APM, program, kemudian tab tambahan (teras, sub-inisiatif, milestone, tugasan), akhir sekali laporan PM/APM.
+  const tB = tabBar("um", [["pm", "Prestasi PM/APM", s.late || ""], ["prog", "Program", s.pWarn + s.pBad || ""], ...extra.map(([k, t, n]) => [k, t, n]), ["feed", "Laporan PM/APM", s.openComments || ""]]);
   const sev = (r) => (r.late.lv ? 10 + r.late.lv : 0) + ({ bad: 3, warn: 2, none: 1, ok: 0 }[r.status[1]] || 0);
   const rows = R.slice().sort((a, b) => sev(b) - sev(a) || a.id.localeCompare(b.id));
   const who = (x) => (x ? `${esc(x.name)}<span class="note"> · ${esc(x.org || "")}</span>` : `<span class="st bad">belum dilantik</span>`);
@@ -667,7 +668,7 @@ function mgmtBlock(mg) {
   const pill = (n, t, c) => `<span class="mpill ${c}"><b>${n}</b> ${t}</span>`;
   return `<section class="hbox mgmt" aria-label="Dashboard pengurusan"><div class="mhd"><h2>Dashboard pengurusan</h2>
       <div class="mpills">${pill(s.ok, "ikut jadual", "ok")}${pill(s.warn, "perlu perhatian", "warn")}${pill(s.bad, "ketinggalan", "bad")}${pill(s.none, "tiada data", "none")}<span class="msep"></span>${pill(s.late, "PM/APM lewat lapor", s.late ? "bad" : "ok")}${pill(s.pOk + "/" + s.progs, "program atas landasan", "")}</div></div>
-    ${tB.html}${tpanel("um", "pm", tB.cur, pmT)}${tpanel("um", "prog", tB.cur, prT)}${tpanel("um", "feed", tB.cur, fd)}</section>`;
+    ${tB.html}${tpanel("um", "pm", tB.cur, pmT)}${tpanel("um", "prog", tB.cur, prT)}${extra.map(([k, , , html]) => tpanel("um", k, tB.cur, html)).join("")}${tpanel("um", "feed", tB.cur, fd)}</section>`;
 }
 
 async function utama() {
@@ -714,12 +715,20 @@ async function utama() {
     return `<li class="${x.status === "Tertangguh" || (d != null && d < 0) ? "bad" : d != null && d <= 14 ? "warn" : "ok"}"><a href="#/s/${x.node_id}">${esc(x.name)}</a>
       <span class="ids"><a href="#/s/${x.node_id}">${x.node_id}</a><span>${x.due ? dmy(x.due) + " · " + leftTxt(d) : "tiada tarikh"}</span>${x.can && x.status !== "Selesai" ? `<button class="lnk2 msdone" data-act="qMsDone" data-id="${x.id}">✓ Tandakan selesai</button>` : ""}</span></li>`; }).join("")}</ol>` : empty(ic, t1, t2);
   const tB = tabBar("u2", ME.user.exec ? [["ups", "Kemas kini terkini"]] : [["acts", `Tindakan seterusnya (${h.actions.length})`], ["ups", "Kemas kini terkini"]]);
+  // Pengurusan: semua kandungan Laman Utama dalam satu dashboard bertab (seluruh halaman).
+  const col = (...xs) => `<div class="mcols c${xs.length}">${xs.map(([t, html]) => `<div><h3>${t}</h3>${html}</div>`).join("")}</div>`;
+  const mgExtra = () => [
+    ["teras", "Kemajuan teras", "", `<div class="tgrid">${teras || empty("target", "Tiada sub-inisiatif dalam skop anda")}</div>`],
+    ["subi", "Sub-inisiatif", ex ? ex.bottom.length : "", ex ? col([`Perlu perhatian (${ex.bottom.length})`, execBlock(ex, "bot")], [`Mendahului jangkaan (${ex.top.length})`, execBlock(ex, "top")]) + `<p class="note">Bar: capaian KPI utama. Garis tegak: jangkaan setakat ini.</p>` : empty("chart", "Tiada data")],
+    ["ms", "Milestone", MS.overdue.length, col([`Lewat (${MS.overdue.length})`, msList(MS.overdue, "check", "Tiada milestone lewat", "Semua milestone yang sepatutnya siap sudah selesai.")], [`Akan datang (${MS.next.length})`, msList(MS.next, "flag", "Tiada milestone akan datang")], [`Tertangguh (${MS.held.length})`, msList(MS.held, "check", "Tiada milestone tertangguh")])
+      + `<p class="note">${MS.pctDue == null ? "" : `<b>${MS.pctDue}%</b> siap ikut jadual · `}<a href="#/milestone">Halaman Milestone →</a></p>`],
+    ["akt", "Tugasan & aktiviti", h.actions.length || "", col(...(ME.user.exec ? [] : [[`Tindakan seterusnya (${h.actions.length})`, acts]]), ["Kemas kini terkini", ups]) + `<p class="note"><a href="#/aktiviti">Semua aktiviti 30 hari →</a></p>`],
+  ];
   view.innerHTML = `${pstrip({ crumb: `${dmy(T)}${roleTxt ? " · " + roleTxt : ""}`, title: `Selamat datang, ${esc(first)}`,
       sub: (ME.user.exec ? `Kedudukan pelaksanaan setakat ${dmy(T)}: ${h.count} sub-inisiatif.` : `Update <b>${mon(p.y, p.m)}</b> sebelum <b>${dueTxt(p.due)}</b> (${leftTxt(left)}) · ${h.count} sub-inisiatif.`)
         + (myNodeIds().size ? ` <a class="btn sm pri" href="#/saya">Pergi ke Kemas Kini →</a>` : ""),
       figs: roleFigs(h, mg) })}
-    ${mg ? mgmtBlock(mg) : ""}
-    <div class="dash">
+    ${mg ? mgmtBlock(mg, mgExtra()) : `<div class="dash">
       <section class="hbox dcol"><h2>Sub-inisiatif</h2>${tA.html}<div class="dbody">${ex ? tpanel("u1", "bot", tA.cur, execBlock(ex, "bot")) + tpanel("u1", "top", tA.cur, execBlock(ex, "top")) : `${empty("chart", "Tiada data")}`}</div>
         <p class="note dfoot">Bar: capaian KPI utama. Garis tegak: jangkaan setakat ini.</p></section>
       <section class="hbox dcol">${ME.user.exec ? "<h2>Aktiviti</h2>" : "<h2>Tugasan &amp; aktiviti</h2>"}${tB.html}<div class="dbody">${ME.user.exec ? "" : tpanel("u2", "acts", tB.cur, acts)}${tpanel("u2", "ups", tB.cur, ups)}</div>
@@ -729,7 +738,7 @@ async function utama() {
     </div>
     <section class="sec tsec"><h2>Kemajuan mengikut teras <a class="note" href="#/pantau">Buka struktur inisiatif →</a></h2>
       <div class="tgrid">${teras || `${empty("target", "Tiada sub-inisiatif dalam skop anda")}`}</div>
-    </section>`;
+    </section>`}`;
   ACT.more = (b) => {
     const open = b.getAttribute("aria-expanded") !== "true", items = [...document.getElementById(b.dataset.id).children];
     items.forEach((li, i) => { li.hidden = !open && i >= SHOW; });

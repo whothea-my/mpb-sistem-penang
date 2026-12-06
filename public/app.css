@@ -1366,3 +1366,12 @@ svg.ring .rtx{font-size:12px;font-weight:800;fill:currentColor;text-anchor:middl
 .psf .pf svg.ring{width:40px;height:40px}
 .psf .pf.key svg.ring .rt{stroke:rgba(255,255,255,.22)}.psf .pf.key svg.ring .rv{stroke:#fcd34d}.psf .pf.key svg.ring{color:#fff}
 .psf .pf.ok svg.ring{color:#166534}.psf .pf.warn svg.ring{color:#92570a}.psf .pf.bad svg.ring{color:#a61b1b}
+.mcols{display:grid;gap:18px}
+.mcols.c2{grid-template-columns:1fr 1fr}.mcols.c3{grid-template-columns:1fr 1fr 1fr}
+.mcols h3{font-size:14px;margin:4px 0 8px}
+.mcols>div{min-width:0}
+.mcols .xr,.mcols .acts,.mcols .feed{max-height:calc(100vh - 330px);min-height:220px;overflow:auto}
+.mgmt .tgrid{margin-top:4px}
+@media (max-width:1000px){.mcols.c2,.mcols.c3{grid-template-columns:1fr}}
+.mgmt .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:1000px){.mgmt .tgrid{grid-template-columns:1fr}}
