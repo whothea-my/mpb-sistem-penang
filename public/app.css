@@ -1362,3 +1362,7 @@ svg.map .dz.k5{fill:var(--k5);fill-opacity:1}.leg i.k5{background:var(--k5)}.tip
 .mgt td:first-child{min-width:200px;max-width:300px}
 .mgt td.pmw{min-width:150px}
 .mgt .btn.sm{padding:4px 10px}
+svg.ring .rtx{font-size:12px;font-weight:800;fill:currentColor;text-anchor:middle;dominant-baseline:central;font-family:inherit;letter-spacing:-.02em}
+.psf .pf svg.ring{width:40px;height:40px}
+.psf .pf.key svg.ring .rt{stroke:rgba(255,255,255,.22)}.psf .pf.key svg.ring .rv{stroke:#fcd34d}.psf .pf.key svg.ring{color:#fff}
+.psf .pf.ok svg.ring{color:#166534}.psf .pf.warn svg.ring{color:#92570a}.psf .pf.bad svg.ring{color:#a61b1b}

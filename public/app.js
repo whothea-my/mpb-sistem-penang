@@ -360,15 +360,16 @@ const unitize2 = (v) => String(v).replace(/^RM\s/, '<small class="u">RM</small>'
 function pstrip({ crumb = "", code = "", title, sub = "", figs = [], tabs = "" }) {
   return `<div class="pstrip">${crumb ? `<div class="crumb">${crumb}</div>` : ""}
     <div class="psrow"><div class="pst">${code ? `<span class="pcode">${code}</span>` : ""}<h1>${title}</h1>${sub ? `<p class="note">${sub}</p>` : ""}</div>
-      ${figs.length ? `<div class="psf">${figs.map(([v, l, tone, vz, go]) => { const inner = `${vz && vz.ring != null ? ringSvg(vz.ring, tone) : ""}<div class="pft"><b>${unitize2(v)}</b><span>${l}</span>${vz && vz.spark ? sparkMini(vz.spark) : ""}${go ? `<i class="pfgo">${go.label || "Lihat butiran"} →</i>` : ""}</div>`, c = `pf ${tone || ""}${vz ? " hasviz" : ""}${go ? " pfl" : ""}`;
+      ${figs.length ? `<div class="psf">${figs.map(([v, l, tone, vz, go]) => { const inner = `${vz && "ring" in vz ? ringSvg(vz.ring, tone, vz.mid) : ""}<div class="pft"><b>${unitize2(v)}</b><span>${l}</span>${vz && vz.spark ? sparkMini(vz.spark) : ""}${go ? `<i class="pfgo">${go.label || "Lihat butiran"} →</i>` : ""}</div>`, c = `pf ${tone || ""}${vz ? " hasviz" : ""}${go ? " pfl" : ""}`;
         return go && go.tab ? `<button type="button" class="${c}" data-act="ptab" data-key="${go.key}" data-k="${go.tab}">${inner}</button>` : go && go.href ? `<a class="${c}" href="${go.href}">${inner}</a>` : `<div class="${c}">${inner}</div>`; }).join("")}</div>` : ""}</div>
     ${tabs}</div>`;
 }
 
 // Visual kecil dalam angka jalur atas: cincin progres (%) dan sparkline trend bulanan (capaian vs jangkaan).
-function ringSvg(pct, tone) {
+function ringSvg(pct, tone, mid) {
   const v = Math.max(0, Math.min(100, Number(pct) || 0)), C = 2 * Math.PI * 17;
-  return `<svg class="ring ${tone || ""}" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" class="rt"/><circle cx="22" cy="22" r="17" class="rv" style="--c:${C.toFixed(1)};--o:${(C * (1 - v / 100)).toFixed(1)}"/></svg>`;
+  const t = mid != null ? mid : pct == null ? "" : Math.round(pct) + "";
+  return `<svg class="ring ${tone || ""}" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" class="rt"/>${pct == null ? "" : `<circle cx="22" cy="22" r="17" class="rv" style="--c:${C.toFixed(1)};--o:${(C * (1 - v / 100)).toFixed(1)}"/>`}${t ? `<text x="22" y="22" class="rtx" transform="rotate(90 22 22)">${t}</text>` : ""}</svg>`;
 }
 const ratio = (a, b) => (b ? Math.round((a / b) * 100) : null);
 function sparkMini(trend) {
@@ -610,28 +611,28 @@ function userKind() {
 function roleFigs(h, mg) {
   const ex = h.exec && h.exec.total ? h.exec : null, k = userKind(), s = mg && mg.summary;
   const tone = (p, e) => (p == null ? "" : p >= e ? "ok" : p >= e - 15 ? "warn" : "bad");
-  const kpi = (x, href, lbl) => [x.pct == null ? "–" : x.pct + "%", `${lbl} · jangkaan ${x.expected}%`, tone(x.pct, x.expected), x.trend ? { spark: x.trend } : null, { href, label: "Lihat inisiatif" }];
+  const kpi = (x, href, lbl) => [x.pct == null ? "–" : x.pct + "%", `${lbl} · jangkaan ${x.expected}%`, tone(x.pct, x.expected), { ring: x.pct }, { href, label: "Lihat inisiatif" }];
   const track = (href) => [`${ex.onTrack} / ${ex.total}`, "sub-inisiatif ikut jadual", "", { ring: ratio(ex.onTrack, ex.total) }, { href, label: "Lihat senarai" }];
   if ((k === "sek" || k === "mgr") && s && ex) {
     const rep = [`${s.reported} / ${s.subs}`, `lapor ikut jadual · <b>${s.late}</b> lewat${s.late2 ? `, ${s.late2} ≥2 bulan` : ""}`, s.late2 ? "bad" : s.late ? "warn" : "ok", { ring: ratio(s.reported, s.subs) },
       ME.user.canRemind ? { href: "#/peringatan", label: "Hantar peringatan" } : { tab: "um", key: "pm", label: "Prestasi PM/APM" }];
     if (k === "sek") return [rep, kpi(ex, "#/pantau", `capaian KPI ${YNOW()}`), track("#/pantau"),
-      [String(s.noPm), `belum lengkap PM/APM · ${s.openComments} ulasan belum dibalas`, s.noPm ? "warn" : "key", null, { href: "#/admin/lantik", label: "Pelantikan" }]];
+      [`${s.subs - s.noPm} / ${s.subs}`, `lengkap PM/APM · ${s.openComments} ulasan belum dibalas`, s.noPm ? "warn" : "ok", { ring: ratio(s.subs - s.noPm, s.subs) }, { href: "#/admin/lantik", label: "Pelantikan" }]];
     return [kpi(ex, "#/pantau", `capaian KPI skop saya`), rep,
       [`${s.pOk} / ${s.progs}`, `program atas landasan · ${s.pWarn + s.pBad} perlu perhatian`, s.pBad ? "warn" : "", { ring: ratio(s.pOk, s.progs) }, { tab: "um", key: "prog", label: "Lihat program" }],
-      [String(s.msLate), `milestone lewat · ${s.msDone}/${s.msTotal} siap`, s.msLate ? "bad" : "ok", null, { href: "#/milestone", label: "Lihat milestone" }]];
+      [`${s.msDone} / ${s.msTotal}`, `milestone siap · <b>${s.msLate}</b> lewat`, s.msLate ? "bad" : "ok", { ring: ratio(s.msDone, s.msTotal) }, { href: "#/milestone", label: "Lihat milestone" }]];
   }
   if (k === "pm" && h.mine && h.mine.subs) {
-    const m = h.mine, MS = msStats(h), lateMs = MS.overdue.filter((x) => x.can).length, due = m.subs - m.sent - m.late - m.draft;
-    return [[m.pct == null ? "–" : m.pct + "%", `capaian KPI sub-inisiatif saya · jangkaan ${m.expected}%`, tone(m.pct, m.expected), null, { href: "#/saya", label: "Kemas kini" }],
+    const m = h.mine, MS = msStats(h), lateMs = MS.overdue.filter((x) => x.can).length, myMs = MS.ms.filter((x) => x.can), myDone = myMs.filter((x) => x.status === "Selesai").length, due = m.subs - m.sent - m.late - m.draft;
+    return [[m.pct == null ? "–" : m.pct + "%", `capaian KPI sub-inisiatif saya · jangkaan ${m.expected}%`, tone(m.pct, m.expected), { ring: m.pct }, { href: "#/saya", label: "Kemas kini" }],
       [`${m.sent} / ${m.subs}`, `update ${mon(h.period.y, h.period.m)} dihantar${m.late ? ` · <b>${m.late}</b> tertunggak` : due ? ` · ${due} belum` : ""}`, m.late ? "bad" : due ? "warn" : "ok", { ring: ratio(m.sent, m.subs) }, { href: "#/saya", label: "Hantar update" }],
-      [String(lateMs), `milestone lewat · ${MS.next.filter((x) => x.can).length} akan datang`, lateMs ? "bad" : "ok", null, { href: "#/milestone", label: "Lihat milestone" }],
-      [fmt(m.firms || 0), `firma peserta · ${m.progs || 0} program saya`, "key", null, { href: canFirms() ? "#/firma" : "#/program", label: "Lihat firma" }]];
+      [`${myDone} / ${myMs.length}`, `milestone siap · ${lateMs ? `<b>${lateMs}</b> lewat · ` : ""}${MS.next.filter((x) => x.can).length} akan datang`, lateMs ? "bad" : "ok", { ring: ratio(myDone, myMs.length) }, { href: "#/milestone", label: "Lihat milestone" }],
+      [fmt(m.firms || 0), `firma peserta${m.firmsTarget ? ` · sasaran ${fmt(m.firmsTarget)}` : ""} · ${m.progs || 0} program saya`, "key", { ring: m.firmsTarget ? ratio(m.firms, m.firmsTarget) : null, mid: m.firmsTarget ? null : "F" }, { href: canFirms() ? "#/firma" : "#/program", label: "Lihat firma" }]];
   }
   if (!ex) return [];
   return [kpi(ex, "#/pantau", `capaian KPI utama ${YNOW()}`), track("#/pantau"),
-    [rmFmt(ex.va35), "unjuran nilai ditambah 2035", "key", null, { href: "#/pantau", label: "Lihat teras" }],
-    [fmt(ex.firms), `firma peserta · ${ex.programs} program`, "", null, { href: canFirms() ? "#/firma" : "#/program", label: canFirms() ? "Lihat firma" : "Lihat program" }]];
+    [rmFmt(ex.va35), "unjuran nilai ditambah 2035", "key", { ring: null, mid: "RM" }, { href: "#/pantau", label: "Lihat teras" }],
+    [fmt(ex.firms), `firma peserta${ex.firmsTarget ? ` · sasaran ${fmt(ex.firmsTarget)}` : ""} · ${ex.programs} program`, "", { ring: ex.firmsTarget ? ratio(ex.firms, ex.firmsTarget) : null, mid: ex.firmsTarget ? null : "F" }, { href: canFirms() ? "#/firma" : "#/program", label: canFirms() ? "Lihat firma" : "Lihat program" }]];
 }
 
 // ---------- Dashboard pengurusan (Sekretariat, Pengurusan atasan, Pengurus teras/agenda) ----------
