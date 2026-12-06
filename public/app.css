@@ -1375,3 +1375,15 @@ svg.ring .rtx{font-size:12px;font-weight:800;fill:currentColor;text-anchor:middl
 @media (max-width:1000px){.mcols.c2,.mcols.c3{grid-template-columns:1fr}}
 .mgmt .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media (max-width:1000px){.mgmt .tgrid{grid-template-columns:1fr}}
+/* jadual Prestasi PM/APM: padat, muat skrin */
+.mgt{table-layout:auto;width:100%}
+.mgt th,.mgt td{padding:8px 10px;font-size:12.5px}
+.mgt td:first-child{min-width:0;max-width:none;width:30%}
+.mgt .sn{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:none;font-size:12px;line-height:1.35}
+.mgt td.pmw{min-width:0;width:16%;font-size:12px;line-height:1.45}
+.mgt td .note{font-size:11.5px;line-height:1.35}
+.mgt td.act{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.mgt td.act .btn.sm{padding:3px 10px;font-size:12px;text-align:center}
+.mgt .kbar{width:70px}
+.mgt td.act{display:table-cell;white-space:nowrap;text-align:right;width:1%}
+.mgt td.act .btn.sm{display:inline-block;margin-left:4px;padding:3px 9px;font-size:11.5px}

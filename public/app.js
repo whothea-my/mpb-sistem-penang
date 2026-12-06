@@ -642,16 +642,15 @@ function mgmtBlock(mg, extra = []) {
   const tB = tabBar("um", [["pm", "Prestasi PM/APM", s.late || ""], ["prog", "Program", s.pWarn + s.pBad || ""], ...extra.map(([k, t, n]) => [k, t, n]), ["feed", "Laporan PM/APM", s.openComments || ""]]);
   const sev = (r) => (r.late.lv ? 10 + r.late.lv : 0) + ({ bad: 3, warn: 2, none: 1, ok: 0 }[r.status[1]] || 0);
   const rows = R.slice().sort((a, b) => sev(b) - sev(a) || a.id.localeCompare(b.id));
-  const who = (x) => (x ? `${esc(x.name)}<span class="note"> · ${esc(x.org || "")}</span>` : `<span class="st bad">belum dilantik</span>`);
   const rep = (r) => !r.submitted ? `<span class="st none">Butiran belum diisi</span>` : r.late.lv ? `<span class="st ${r.late.lv >= 2 ? "bad" : "warn"}" title="${esc(r.late.missing.join(", "))}">Lewat ${r.late.missing.length} bulan</span>` : `<span class="st ok">Ikut jadual</span>`;
-  const pmT = `<div class="fitbox" data-min="300"><table class="tbl mgt"><thead><tr><th>Sub-inisiatif</th><th>PM / APM</th><th>Laporan</th><th>Kemas kini terakhir</th><th>Capaian KPI</th><th class="n">Milestone</th><th class="n">Program</th><th></th></tr></thead><tbody>
-    ${rows.map((r) => `<tr><td><a href="#/s/${r.id}"><b>${r.id}</b></a> <span class="sn">${esc(r.name)}</span></td>
-      <td class="pmw">${who(r.pm)}<br>${who(r.apm)}</td><td>${rep(r)}${r.reminded ? `<div class="note">Diingatkan ${agoTxt(r.reminded)}</div>` : ""}</td>
-      <td class="note nw">${r.last ? agoTxt(r.last) : "belum"}</td>
-      <td class="nw">${kbar(r.pct)}<div class="note">jangkaan ${r.expected}% · <span class="st ${r.status[1]}">${esc(r.status[0])}</span></div></td>
-      <td class="n nw">${r.ms.done}/${r.ms.total} siap${r.ms.late ? `<div class="st bad">${r.ms.late} lewat</div>` : ""}</td>
-      <td class="n nw">${r.progs.n}${r.progs.off ? `<div class="st warn">${r.progs.off} perlu perhatian</div>` : ""}</td>
-      <td class="nw">${r.canRemind && r.late.lv ? `<button class="btn sm" data-act="mRemind" data-id="${r.id}">Ingatkan</button> ` : ""}<a class="btn sm" href="#/s/${r.id}" data-ulas>Ulas</a></td></tr>`).join("")}
+  const who = (x) => (x ? `<span title="${esc(x.org || "")}">${esc(x.name)}</span>` : `<span class="st bad">belum dilantik</span>`);
+  const pmT = `<div class="fitbox" data-min="300"><table class="tbl mgt"><thead><tr><th>Sub-inisiatif</th><th>PM / APM</th><th>Laporan</th><th>Capaian KPI</th><th>Milestone · program</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td><a href="#/s/${r.id}"><b>${r.id}</b></a><span class="sn" title="${esc(r.name)}">${esc(r.name)}</span></td>
+      <td class="pmw">${who(r.pm)}<br>${who(r.apm)}</td>
+      <td class="nw">${rep(r)}<div class="note">${r.last ? "kemas kini " + agoTxt(r.last) : "belum kemas kini"}${r.reminded ? `<br>diingatkan ${agoTxt(r.reminded)}` : ""}</div></td>
+      <td class="nw">${kbar(r.pct)}<div class="note">jangkaan ${r.expected}%</div></td>
+      <td class="nw">${r.ms.done}/${r.ms.total} siap${r.ms.late ? ` · <span class="st bad">${r.ms.late} lewat</span>` : ""}<div class="note">${r.progs.n} program${r.progs.off ? ` · <span class="st warn">${r.progs.off} perlu perhatian</span>` : ""}</div></td>
+      <td class="nw act">${r.canRemind && r.late.lv ? `<button class="btn sm" data-act="mRemind" data-id="${r.id}">Ingatkan</button>` : ""}<a class="btn sm" href="#/s/${r.id}" data-ulas>Ulas</a></td></tr>`).join("")}
     </tbody></table></div>`;
   const P = mg.programs.slice().sort((a, b) => ({ bad: 0, warn: 1, none: 2, ok: 3 }[a.cls] - { bad: 0, warn: 1, none: 2, ok: 3 }[b.cls]) || a.code.localeCompare(b.code));
   const tbar = (x) => `<span class="tvk" title="Masa berlalu ${x.time ?? "–"}% · capaian KPI program ${x.pct ?? "–"}%"><i style="width:${Math.min(100, x.pct || 0)}%"></i><u style="left:${x.time ?? 0}%"></u></span>`;
