@@ -194,7 +194,7 @@ async function showLogin() {
   if (LOCAL) {
     const acc = await window.__MPB_LOCAL.accounts();
     const DESC = { "pengurusan@demo.mpc.gov.my": "Pengurusan atasan: ringkasan eksekutif, lihat sahaja", "sekretariat@mpc.gov.my": "Sekretariat MPC: nampak semua, lantik pengurus, peringatan", "nro@mpc.gov.my": "Sekretariat Pulau Pinang: inisiatif negeri Pulau Pinang",
-      "pm.jhr@mpc.gov.my": "PM 2.4.JHR01 (Johor): isi butiran dan update bulanan", "pm.teras1@mpc.gov.my": "Pengurus Teras 1: lihat semua di bawah teras 1, beri ulasan",
+      "pm.jhr@mpc.gov.my": "PM 2.4.JHR01 (Johor): isi butiran dan laporan bulanan", "pm.teras1@mpc.gov.my": "Pengurus Teras 1: lihat semua di bawah teras 1, beri ulasan",
       "pm1@mpc.gov.my": "PM 1.1.1: isi butiran, KPI, sasaran, laporan bulanan", "pm2@mpc.gov.my": "PM 1.1.2: sudah melapor hingga Okt", "pm3@smecorp.gov.my": "PM 1.1.3 (SME Corp): lewat 2 bulan",
       "viewer@ekonomi.gov.my": "Viewer 1.1.1: lihat sahaja" };
     // Akaun perintis (data demo): Sekretariat Pulau Pinang dan PM inisiatif negeri.
@@ -263,6 +263,17 @@ const NI = {
   inbox: '<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
 };
+// Dialog pengesahan bergaya sistem (ganti confirm() pelayar).
+function askConfirm(title, body, yes = "Ya") {
+  return new Promise((res) => {
+    const d = document.createElement("div"); d.className = "cdlg"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
+    d.innerHTML = `<div class="cbox"><h3>${title}</h3><p>${body}</p><div class="cbtn"><button type="button" class="btn" data-v="0">Batal</button><button type="button" class="btn pri" data-v="1">${yes}</button></div></div>`;
+    const done = (v) => { d.remove(); removeEventListener("keydown", key); res(v); };
+    const key = (e) => { if (e.key === "Escape") done(false); };
+    d.addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) done(b.dataset.v === "1"); else if (e.target === d) done(false); });
+    addEventListener("keydown", key); document.body.appendChild(d); d.querySelector(".btn.pri").focus();
+  });
+}
 // Keadaan kosong: ikon dalam bulatan lembut, satu ayat utama dan penerangan ringkas.
 const empty = (ic, title, sub = "") => `<div class="empty"><span class="eic">${nic(ic)}</span><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
 // Ikon seragam pada tajuk bahagian (ikut perkataan pertama tajuk).
@@ -358,7 +369,9 @@ async function route() {
     if (rn === RN) { unitize(view); fitAll(); if (nav) enter(view); }
   } catch (e) {
     clearTimeout(skT);
-    if (!(e instanceof LoginNeeded)) view.innerHTML = `<div class="err">${esc(e.message)}</div><p><a href="#/">Kembali ke halaman utama</a></p>`;
+    if (!(e instanceof LoginNeeded)) view.innerHTML = /^Hanya\b|tiada akses|tidak dibenarkan/i.test(e.message)
+      ? `<div class="noacc">${empty("eye", "Halaman ini bukan untuk peranan anda", `${esc(e.message.replace(/\.$/, ""))} boleh membuka halaman ini. Jika anda perlukan akses, hubungi Sekretariat.`)}<p><a class="btn pri" href="#/">Kembali ke Utama</a></p></div>`
+      : `<div class="err">${esc(e.message)}</div><p><a class="btn" href="#/">Kembali ke Utama</a></p>`;
   }
 }
 
@@ -495,8 +508,8 @@ function picPanel(d) {
   const today = new Date().toISOString().slice(0, 10);
   const over = ms.filter((x) => x.status !== "Selesai" && x.due && x.due < today).length;
   const T = [
-    ["1", "Laporan kemajuan bulanan", m.curRep ? `Update ${mon(P.y, P.m)} sudah dihantar` : `Update ${mon(P.y, P.m)} belum dihantar · ${leftTxt(left)}`,
-      m.curRep ? "ok" : left < 0 ? "bad" : "warn", m.curRep ? "Lihat / ubah" : "Isi update sekarang", "monthly"],
+    ["1", "Laporan kemajuan bulanan", m.curRep ? `Laporan ${mon(P.y, P.m)} sudah dihantar` : `Laporan ${mon(P.y, P.m)} belum dihantar · ${leftTxt(left)}`,
+      m.curRep ? "ok" : left < 0 ? "bad" : "warn", m.curRep ? "Lihat / ubah" : "Isi laporan sekarang", "monthly"],
     ["2", "Status milestone", ms.length ? `${ms.filter((x) => x.status === "Selesai").length}/${ms.length} selesai${over ? ` · ${over} lewat` : ""}` : "Belum ada milestone",
       over ? "bad" : ms.length ? "ok" : "warn", "Kemas kini status", "milestones"],
     ["3", "Program dan firma", ps.length ? `${ps.length} program` : "Belum ada program", ps.length ? "ok" : "warn", "+ Tambah program", "progAdd"],
@@ -529,7 +542,7 @@ window.addEventListener("hashchange", () => { window.scrollTo(0, 0); route(); })
 
 // ---------- loceng notifikasi ----------
 let NOTIF = null, NOTIF_AT = 0;
-const NK = { ulasan: "Ulasan", balas: "Balasan", update: "Update", milestone: "Milestone", lantik: "Pelantikan", tarikh: "Tarikh akhir", ringkasan: "Ringkasan", lancar: "Dilancarkan", tangguh: "Ditangguh" };
+const NK = { ulasan: "Ulasan", balas: "Balasan", update: "Laporan", milestone: "Milestone", lantik: "Pelantikan", tarikh: "Tarikh akhir", ringkasan: "Ringkasan", lancar: "Dilancarkan", tangguh: "Ditangguh" };
 async function bellInit() {
   const n = document.getElementById("bellN"), bell = document.getElementById("bell");
   if (!n || !bell) return;
@@ -608,7 +621,7 @@ const dnum = (iso) => Date.parse(String(iso).slice(0, 10) + "T00:00:00Z");
 const daysTo = (iso) => Math.round((dnum(iso) - dnum(ME.today)) / DAY);
 const agoTxt = (iso) => { const n = -daysTo(iso); return n <= 0 ? "hari ini" : n === 1 ? "semalam" : n + " hari lalu"; };
 const leftTxt = (n) => (n === 0 ? "hari ini" : n > 0 ? `${n} hari lagi` : `lewat ${-n} hari`);
-const EV_LABEL = { update: "Update", ulasan: "Ulasan", balas: "Balasan", milestone: "Milestone", program: "Program", firma: "Firma", lantik: "Pelantikan" };
+const EV_LABEL = { update: "Laporan", ulasan: "Ulasan", balas: "Balasan", milestone: "Milestone", program: "Program", firma: "Firma", lantik: "Pelantikan" };
 
 function spark(trend) {
   const W = 220, H = 56, P = 4, pts = trend.filter((x) => x.pct != null);
@@ -682,7 +695,7 @@ function roleFigs(h, mg) {
   if (k === "pm" && h.mine && h.mine.subs) {
     const m = h.mine, MS = msStats(h), lateMs = MS.overdue.filter((x) => x.can).length, myMs = MS.ms.filter((x) => x.can), myDone = myMs.filter((x) => x.status === "Selesai").length, due = m.subs - m.sent - m.late - m.draft;
     return [[m.pct == null ? "–" : m.pct + "%", `capaian KPI sub-inisiatif saya · jangkaan ${m.expected}%`, tone(m.pct, m.expected), { ring: m.pct }, { href: "#/saya", label: "Kemas kini" }],
-      [`${m.sent} / ${m.subs}`, `update ${mon(h.period.y, h.period.m)} dihantar${m.late ? ` · <b>${m.late}</b> tertunggak` : due ? ` · ${due} belum` : ""}`, m.late ? "bad" : due ? "warn" : "ok", { ring: ratio(m.sent, m.subs) }, { href: "#/saya", label: "Hantar update" }],
+      [`${m.sent} / ${m.subs}`, `laporan ${mon(h.period.y, h.period.m)} dihantar${m.late ? ` · <b>${m.late}</b> tertunggak` : due ? ` · ${due} belum` : ""}`, m.late ? "bad" : due ? "warn" : "ok", { ring: ratio(m.sent, m.subs) }, { href: "#/saya", label: "Hantar laporan" }],
       [`${myDone} / ${myMs.length}`, `milestone siap · ${lateMs ? `<b>${lateMs}</b> lewat · ` : ""}${MS.next.filter((x) => x.can).length} akan datang`, lateMs ? "bad" : "ok", { ring: ratio(myDone, myMs.length) }, { href: "#/milestone", label: "Lihat milestone" }],
       [fmt(m.firms || 0), `firma peserta${m.firmsTarget ? ` · sasaran ${fmt(m.firmsTarget)}` : ""} · ${m.progs || 0} program saya`, "key", { ring: m.firmsTarget ? ratio(m.firms, m.firmsTarget) : null, mid: m.firmsTarget ? null : "F" }, { href: canFirms() ? "#/firma" : "#/program", label: "Lihat firma" }]];
   }
@@ -751,7 +764,7 @@ function mgmtBlock(mg, extra = [], ups = "") {
       <td class="n nw" data-label="Firma">${x.firms}${x.target_firms ? `<span class="note"> / ${x.target_firms}</span>` : ""}${x.incomplete ? `<div class="note">${x.incomplete} data belum lengkap</div>` : ""}</td></tr>`).join("")}
     </tbody></table><p class="note">Bar: capaian KPI program. Garis tegak: peratus tempoh program yang telah berlalu.</p>` : empty("chart", "Tiada program dalam skop");
   const fd = `<div class="mfeed c3"><div><h3>Catatan &amp; balasan PM/APM</h3>${mg.feed.length ? `<ul class="feed">${mg.feed.map((f) => `<li><span class="when">${agoTxt(f.at)}</span>
-      <span class="k">${f.kind === "catatan" ? "Catatan " + esc(f.period) : "Balasan"}</span> <a href="#/s/${f.node}"><b>${f.node}</b></a> <span class="note">${esc(f.who || "")}</span><div class="ftx">${esc(f.text)}</div></li>`).join("")}</ul>` : empty("clock", "Belum ada catatan", "Catatan yang PM/APM tulis semasa update bulanan akan muncul di sini.")}</div>
+      <span class="k">${f.kind === "catatan" ? "Catatan " + esc(f.period) : "Balasan"}</span> <a href="#/s/${f.node}"><b>${f.node}</b></a> <span class="note">${esc(f.who || "")}</span><div class="ftx">${esc(f.text)}</div></li>`).join("")}</ul>` : empty("clock", "Belum ada catatan", "Catatan yang PM/APM tulis semasa laporan bulanan akan muncul di sini.")}</div>
     <div><h3>Ulasan pengurusan belum dibalas (${mg.open.length})</h3>${mg.open.length ? `<ul class="feed">${mg.open.map((c) => `<li><span class="when">${agoTxt(c.at)}</span> <a href="#/s/${c.node}" data-act="mOpen" data-id="${c.node}"><b>${c.node}</b></a> <span class="note">${esc(c.who)}${c.role ? " · " + esc(c.role) : ""}</span><div class="ftx">${esc(c.text)}</div></li>`).join("")}</ul>` : empty("check", "Semua ulasan sudah dibalas")}</div>
     ${ups ? `<div><h3>Kemas kini terkini</h3>${ups}<p class="note"><a href="#/aktiviti">Semua aktiviti 30 hari →</a></p></div>` : ""}</div>`;
   const defs = `<details class="mdef"><summary aria-label="Definisi istilah"><span aria-hidden="true">ⓘ</span> Definisi</summary><div>
@@ -887,7 +900,7 @@ async function utama() {
       <div class="tbar" title="Capaian ${t.pct ?? "–"}%, jangkaan ${t.expected}%"><i style="width:${Math.min(100, t.pct || 0)}%"></i><u style="left:${Math.min(100, t.expected)}%"></u></div>
       <ul class="sc">${order.map(([k, c]) => `<li class="st ${c}"><b>${t.status[k] || 0}</b> ${k}</li>`).join("")}${other ? `<li class="st none"><b>${other}</b> lain-lain</li>` : ""}</ul>
       ${spark(t.trend)}
-      <p class="note">${t.total} sub-inisiatif · ${t.late} lewat update${t.va35 ? " · VA 2035 " + rmFmt(t.va35) : ""}${t.sv35 ? " · jimat " + rmFmt(t.sv35) : ""}</p>
+      <p class="note">${t.total} sub-inisiatif · ${t.late} lewat lapor${t.va35 ? " · VA 2035 " + rmFmt(t.va35) : ""}${t.sv35 ? " · jimat " + rmFmt(t.sv35) : ""}</p>
     </article>`;
   }).join("");
 
@@ -910,7 +923,7 @@ async function utama() {
       + `<p class="note">${MS.pctDue == null ? "" : `<b>${MS.pctDue}%</b> siap ikut jadual · `}<a href="#/milestone">Halaman Milestone →</a></p>`],
   ];
   view.innerHTML = `${pstrip({ crumb: `${dmy(T)}${roleTxt ? " · " + roleTxt : ""}`, title: `Selamat datang, ${esc(first)}`,
-      sub: (ME.user.exec ? `Kedudukan pelaksanaan setakat ${dmy(T)}: ${h.count} sub-inisiatif.` : `Update <b>${mon(p.y, p.m)}</b> sebelum <b>${dueTxt(p.due)}</b> (${leftTxt(left)}) · ${h.count} sub-inisiatif.`)
+      sub: (ME.user.exec ? `Kedudukan pelaksanaan setakat ${dmy(T)}: ${h.count} sub-inisiatif.` : `Laporan <b>${mon(p.y, p.m)}</b> sebelum <b>${dueTxt(p.due)}</b> (${leftTxt(left)}) · ${h.count} sub-inisiatif.`)
         + (myNodeIds().size ? ` <a class="btn sm pri" href="#/saya">Pergi ke Kemas Kini →</a>` : ""),
       figs: roleFigs(h, mg) })}
     ${mg ? mgmtBlock(mg, mgExtra(), ups) : `<div class="dash">
@@ -952,7 +965,7 @@ async function quickSave(el, fn, msg) {
   }
   catch (e) { toast(e.message, true); if (el.dataset.v != null) el.value = el.dataset.v; el.disabled = false; }
 }
-const qProgStatus = (p) => `<select class="qsel ${PSTAT[p.status] || ""}" data-chg="qProgSt" data-p="${p.id}" data-v="${esc(p.status)}" aria-label="Status program ${esc(p.code)}" title="Tukar status program (disimpan terus)">${opts(Object.keys(PSTAT), p.status)}</select>`;
+const qProgStatus = (p) => `<select class="qsel ${PSTAT[p.status] || ""}" data-chg="qProgSt" data-p="${p.id}" data-v="${esc(p.status)}" aria-label="Status program ${esc(p.code)}" title="Tukar status program (akan diminta pengesahan)">${opts(Object.keys(PSTAT), p.status)}</select>`;
 const MS_CLS = { "Belum mula": "none", "Dalam pelaksanaan": "warn", Selesai: "ok", Tertangguh: "bad" };
 const qMsStatus = (x) => `<select class="qsel ${MS_CLS[x.status] || ""}" data-chg="qMsSt" data-id="${x.id}" data-v="${esc(x.status)}" aria-label="Status milestone ${esc(x.name)}" title="Tukar status milestone (disimpan terus)">${opts(MS_STATUS, x.status)}</select>`;
 const msCell = (x) => (x.can ? qMsStatus(x) : `<span class="st ${MS_CLS[x.status] || ""}">${esc(x.status)}</span>`);
@@ -994,7 +1007,11 @@ function noDistrictBox(rows, opt = {}) {
 // Butang "Kemas kini KPI" dalam jadual program: buka baris di bawahnya dengan capaian setiap KPI program.
 function qProgBtn(p, cols) { return p.can ? `<button class="btn sm" data-act="qProgOpen" data-p="${p.id}" data-cols="${cols}" aria-expanded="false">KPI</button>` : ""; }
 Object.assign(GLOBAL, {
-  qProgSt: (el) => quickSave(el, () => api("PUT", `/program/${el.dataset.p}`, { only_status: 1, status: el.value }), "Status program disimpan."),
+  qProgSt: (el) => { const prev = el.dataset.v, row = el.closest("tr"), code = row && row.querySelector("b") ? row.querySelector("b").textContent : "program ini";
+    if (prev == null || prev === el.value) return;
+    const nv = el.value; el.value = prev;
+    askConfirm(`Tukar status ${esc(code)}?`, `Daripada <b>${esc(prev)}</b> kepada <b>${esc(nv)}</b>. Pihak berkaitan akan dimaklumkan melalui e-mel.`, "Ya, tukar status").then((ok) => { if (!ok) return; el.value = nv;
+    return quickSave(el, () => api("PUT", `/program/${el.dataset.p}`, { only_status: 1, status: el.value }), "Status program disimpan."); }); },
   qMsSt: (el) => quickSave(el, () => api("PUT", `/milestone/${el.dataset.id}`, { only_status: 1, status: el.value }), "Status milestone disimpan."),
   qMsDone: (b) => quickSave(b, () => api("PUT", `/milestone/${b.dataset.id}`, { only_status: 1, status: "Selesai" }), "Milestone ditanda selesai."),
   qKpiM: (f, btn) => quickSave(btn, () => api("PUT", `/kpi/${f.dataset.k}/monthly`, { year: Number(f.dataset.y), month: Number(f.dataset.m), value: f.elements.value.value === "" ? null : Number(f.elements.value.value) }), "Nilai bulan ini disimpan."),
@@ -1033,21 +1050,21 @@ async function myPage() {
   const card = (n) => {
     const m = n.m, rows = [];
     rows.push(m.submitted ? ["Butiran sub-inisiatif", `<span class="st ok">Lengkap</span>`] : ["Butiran sub-inisiatif", `<span class="st bad">Belum dihantar</span>`]);
-    rows.push([`Update ${mon(p.y, p.m)}`, m.curRep ? `<span class="st ok">Sudah dihantar</span>` : `<span class="st ${left < 0 ? "bad" : "warn"}">Belum · ${leftTxt(left)}</span>`]);
+    rows.push([`Laporan ${mon(p.y, p.m)}`, m.curRep ? `<span class="st ok">Sudah dihantar</span>` : `<span class="st ${left < 0 ? "bad" : "warn"}">Belum · ${leftTxt(left)}</span>`]);
     if (m.late.lv) rows.push(["Tertunggak", `<span class="st bad">${m.late.missing.map((x) => mon(x.y, x.m)).join(", ")}</span>`]);
     rows.push(["Capaian KPI utama", m.pct == null ? "–" : `${m.pct}% <span class="note">(jangkaan ${m.expected}%)</span>`]);
-    const go = !m.submitted ? ["Isi butiran", "details"] : !m.curRep || m.late.lv ? [`Isi update ${mon(p.y, p.m)}`, "monthly"] : ["Buka", ""];
-    return `<article class="mycard${needsAct(n) ? " need" : ""}"><div class="mh"><a href="#/s/${n.id}"><b>${esc(n.id)}</b> ${esc(n.name)}</a><span class="chip none">${esc(roleOf(n.id))}</span></div>
+    const go = !m.submitted ? ["Isi butiran", "details"] : !m.curRep || m.late.lv ? [`Isi laporan ${mon(p.y, p.m)}`, "monthly"] : ["Buka", ""];
+    return `<article class="mycard${n.m.late.lv ? " need" : needsAct(n) ? " pend" : ""}"><div class="mh"><a href="#/s/${n.id}"><b>${esc(n.id)}</b> ${esc(n.name)}</a><span class="chip none">${esc(roleOf(n.id))}</span></div>
       <dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
       <div class="myq">${qKpiMonth(n.id, m, m.kpi ? progLink(progs, m.kpi.id) : undefined)}</div>
       <div class="mya"><a class="btn ${needsAct(n) ? "pri" : ""}" href="#/s/${n.id}" data-jump="${go[1]}">${go[0] === "Buka" ? "Buka sub-inisiatif" : go[0]}</a>
-        ${go[1] === "monthly" ? "" : `<a class="btn sm" href="#/s/${n.id}" data-jump="monthly">Update bulanan</a>`}<a class="btn sm" href="#/s/${n.id}" data-jump="milestones">Status milestone</a><a class="btn sm" href="#/s/${n.id}" data-jump="progAdd">+ Tambah program</a></div></article>`;
+        ${go[1] === "monthly" ? "" : `<a class="btn sm" href="#/s/${n.id}" data-jump="monthly">Laporan bulanan</a>`}<a class="btn sm" href="#/s/${n.id}" data-jump="milestones">Status milestone</a><a class="btn sm" href="#/s/${n.id}" data-jump="progAdd">+ Tambah program</a></div></article>`;
   };
   const noDist = noDistrictBox(inc.rows.filter((x) => ids.has(x.node_id)));
   const ndCount = new Set(inc.rows.filter((x) => ids.has(x.node_id) && x.gaps.includes("daerah")).map((x) => x.firm_id)).size;
   const tk = tabBar("kk", [["prog", `Program saya (${progs.length})`], ["nd", "Firma tanpa daerah", ndCount || ""]]);
   view.innerHTML = `${pstrip({ title: "Kemas Kini", sub: `Tempoh laporan <b>${mon(p.y, p.m)}</b>, tarikh akhir <b>${dueTxt(p.due)}</b> (${leftTxt(left)}). Nilai KPI bulan ini, status program, capaian KPI program dan daerah firma.`,
-      figs: [[nodes.length, "sub-inisiatif saya"], [`${done} / ${nodes.length}`, `sudah hantar update ${mon(p.y, p.m)}`, done === nodes.length ? "ok" : "warn", { ring: ratio(done, nodes.length) }],
+      figs: [[nodes.length, "sub-inisiatif saya"], [`${done} / ${nodes.length}`, `sudah hantar laporan ${mon(p.y, p.m)}`, done === nodes.length ? "ok" : "warn", { ring: ratio(done, nodes.length) }],
         [act, "perlu tindakan", act ? "bad" : "ok"], [progs.length, "program saya"]] })}
     <div class="kk2">
       <section class="sec kcol"><h2>Sub-inisiatif saya</h2><div class="kbody">${nodes.length ? `<div class="mygrid">${nodes.sort((a, b) => needsAct(b) - needsAct(a)).map(card).join("")}</div>` : `<p class="note">Anda belum dilantik sebagai PM atau APM.</p>`}</div></section>
@@ -1067,7 +1084,7 @@ async function activityPage() {
   const kinds = [...new Set(h.updates.map((e) => e.kind))], k = kinds.includes(S.akind) ? S.akind : "";
   const list = h.updates.filter((e) => !k || e.kind === k);
   view.innerHTML = `<h1>Aktiviti terkini</h1>
-    <p class="lead">Kemas kini dalam skop anda sepanjang 30 hari lalu: update bulanan, ulasan, milestone, program, firma dan pelantikan.</p>
+    <p class="lead">Kemas kini dalam skop anda sepanjang 30 hari lalu: laporan bulanan, ulasan, milestone, program, firma dan pelantikan.</p>
     <div class="seg" role="group" aria-label="Jenis aktiviti" style="margin:16px 0 24px;display:inline-flex"><button data-act="ak" data-k="" aria-pressed="${!k}">Semua (${h.updates.length})</button>${kinds.map((x) => `<button data-act="ak" data-k="${x}" aria-pressed="${k === x}">${EV_LABEL[x] || x} (${h.updates.filter((e) => e.kind === x).length})</button>`).join("")}</div>
     <section class="sec" style="margin-top:0">${list.length ? `<ul class="feed">${list.map((e) => `<li><span class="when">${dmy(e.at)} · ${agoTxt(e.at)}${e.fresh ? ` <span class="new">baharu</span>` : ""}</span>
       <span class="k">${EV_LABEL[e.kind] || ""}</span> <a href="${e.href}"><b>${esc(e.node)}</b> ${esc(e.text)}</a></li>`).join("")}</ul>` : `${empty("clock", "Tiada aktiviti")}`}</section>`;
@@ -1102,7 +1119,7 @@ async function milestonePage() {
     const rd = new Date(Date.UTC(y, m, Number(ME.settings.deadline_day) || 5)).toISOString().slice(0, 10);
     return `<div class="mo${cur ? " cur" : ""}${k < key(ty, tm) ? " past" : ""}"><b>${ME.months[m - 1]} ${String(y).slice(2)}</b>
       ${cur ? `<span class="today">hari ini ${Number(T.slice(8))} hb</span>` : ""}
-      <span class="rep" title="Tarikh akhir update ${ME.months[m - 1]}">Update ${ME.months[m - 1].slice(0, 3)} → ${dmy(rd)}</span>
+      <span class="rep" title="Tarikh akhir laporan ${ME.months[m - 1]}">Laporan ${ME.months[m - 1].slice(0, 3)} → ${dmy(rd)}</span>
       ${items.map((x) => `<div class="msw"><a href="#/s/${x.node_id}" class="ms ${x.status === "Selesai" ? "ok" : x.due < T ? "bad" : x.status === "Tertangguh" ? "warn" : ""}" title="${esc(x.node_id + " " + x.name + " (" + x.status + ")")}"><span>${Number(x.due.slice(8))}</span> ${esc(x.node_id)}</a>${x.can && x.status !== "Selesai" ? `<button class="msok" data-act="qMsDone" data-id="${x.id}" title="Tandakan selesai: ${esc(x.name)}" aria-label="Tandakan selesai: ${esc(x.node_id + " " + x.name)}">✓</button>` : ""}</div>`).join("")}
     </div>`;
   }).join("");
@@ -1120,7 +1137,7 @@ async function milestonePage() {
 `)}
         ${tpanel("ms", "late", tm2.cur, overdue.length ? `<div class="fitbox" data-min="240"><ul class="feed">${overdue.map((x) => `<li><span class="when st bad">${leftTxt(daysTo(x.due))}</span> <a href="#/s/${x.node_id}"><b>${x.node_id}</b> ${esc(x.name)}</a> ${msCell(x)}</li>`).join("")}</ul></div>` : `<p class="note"><span class="st ok">Tiada milestone lewat.</span></p>`)}</section>
       <section class="sec mcol"><h2>Kalendar</h2>
-      <p class="note">Tiga bulan lalu hingga enam bulan akan datang. Setiap petak: milestone mengikut hari (hijau selesai, merah lewat, oren tertangguh) dan tarikh akhir update bulanan.${ms.some((x) => x.can) ? " Tekan ✓ untuk menandakan milestone sub-inisiatif anda sebagai selesai." : ""}</p>
+      <p class="note">Tiga bulan lalu hingga enam bulan akan datang. Setiap petak: milestone mengikut hari (hijau selesai, merah lewat, oren tertangguh) dan tarikh akhir laporan bulanan.${ms.some((x) => x.can) ? " Tekan ✓ untuk menandakan milestone sub-inisiatif anda sebagai selesai." : ""}</p>
       <div class="cal fitbox" data-min="240">${cal}</div></section>
     </div>`;
 }
@@ -1164,9 +1181,9 @@ async function home() {
   const tasks = mine.map((n) => {
     let what;
     if (!n.m.submitted) what = `<span class="st bad">Isi butiran, KPI dan sasaran</span>`;
-    else if (n.m.late.lv) what = `<span class="st bad">Update tertunggak: ${n.m.late.missing.map((x) => mon(x.y, x.m)).join(", ")}</span>`;
+    else if (n.m.late.lv) what = `<span class="st bad">Laporan tertunggak: ${n.m.late.missing.map((x) => mon(x.y, x.m)).join(", ")}</span>`;
     else if (n.m.target == null) what = `<span class="st warn">Isi sasaran ${t.year}</span>`;
-    else what = `<span class="st ok">Update ${mon(p.y, p.m)} sebelum ${dueTxt(p.due)}</span>`;
+    else what = `<span class="st ok">Laporan ${mon(p.y, p.m)} sebelum ${dueTxt(p.due)}</span>`;
     return `<a href="#/s/${n.id}" data-act="seeMine" data-id="${n.id}"><b>${n.id}</b></a> ${what}`;
   }).join(" · ");
   // PM/APM: kali pertama, buka terus laluan ke sub-inisiatif sendiri.
@@ -1181,14 +1198,14 @@ async function home() {
     return `<button class="tr" type="button" data-act="goT" data-id="${tr.id}" data-t="${tr.id}"><span class="hd"><span class="tl"><span class="ti" aria-hidden="true"></span><span>T${tr.id} ${esc(tr.name)}</span></span><span class="tag">${va ? rmFmt(va) : ""}</span></span>
       <span class="big"><i style="width:${pc || 0}%"></i></span>
       <span class="strips">${ag.map((a) => `<span title="${a.id} ${esc(a.name)}"><i style="width:${prog(under(a.id)) || 0}%"></i></span>`).join("")}</span>
-      <span class="meta">${pc == null ? "belum ada update" : pc + "% purata kemajuan"} · ${I.filter((s) => s.m.submitted).length}/${I.length} butiran lengkap${I.filter((s) => s.m.late.lv).length ? ` · ${I.filter((s) => s.m.late.lv).length} lewat update` : ""}</span></button>`;
+      <span class="meta">${pc == null ? "belum ada laporan" : pc + "% purata kemajuan"} · ${I.filter((s) => s.m.submitted).length}/${I.length} butiran lengkap${I.filter((s) => s.m.late.lv).length ? ` · ${I.filter((s) => s.m.late.lv).length} lewat lapor` : ""}</span></button>`;
   }).join("");
 
   const person = (x) => (x ? `${esc(x.name || x.email)} (${esc(x.org || x.email.split("@")[1])})` : "belum dilantik");
   const chip = (t, cls = "", tip = "") => `<span class="chp ${cls}"${tip ? ` title="${esc(tip)}"` : ""}>${t}</span>`;
   const meta = (n) => {
     const I = under(n.id), va = sum(I, "va35"), lt = I.filter((s) => s.m.late.lv).length, nm = (x) => (x ? esc(x.name || x.email) : "belum dilantik");
-    return `${chip(I.length + " sub-inisiatif", "n")}${chip(I.filter((s) => s.m.submitted).length + "/" + I.length + " butiran lengkap", I.every((s) => s.m.submitted) ? "" : "warn")}${lt ? chip(lt + " lewat update", "bad") : ""}${va ? chip("RM " + rmFmt(va).replace(/^RM\s/, "") + " · 2035", "", "Unjuran nilai ditambah setahun 2035") : ""}${chip("PM " + nm(n.pm), n.pm ? "p" : "warn", "PM " + person(n.pm))}${n.apm ? chip("APM " + nm(n.apm), "p", "APM " + person(n.apm)) : ""}`;
+    return `${chip(I.length + " sub-inisiatif", "n")}${chip(I.filter((s) => s.m.submitted).length + "/" + I.length + " butiran lengkap", I.every((s) => s.m.submitted) ? "" : "warn")}${lt ? chip(lt + " lewat lapor", "bad") : ""}${va ? chip("RM " + rmFmt(va).replace(/^RM\s/, "") + " · 2035", "", "Unjuran nilai ditambah setahun 2035") : ""}${chip("PM " + nm(n.pm), n.pm ? "p" : "warn", "PM " + person(n.pm))}${n.apm ? chip("APM " + nm(n.apm), "p", "APM " + person(n.apm)) : ""}`;
   };
   const tbar = (I) => { const pc = prog(I), ex = expOf(I); return bar(pc, ex, tone(pc, ex)); };
   const subRow = (n) => {
@@ -1217,7 +1234,7 @@ async function home() {
   const states = [...scoped].sort();
   // ringkasan status (boleh ditekan untuk menapis)
   const stc = (k) => subs.filter((n) => n.m.status[1] === k).length;
-  const sChips = [["all", "Semua", subs.length, ""], ["st:ok", "Ikut jadual", stc("ok"), "ok"], ["st:warn", "Perlu perhatian", stc("warn"), "warn"], ["st:bad", "Ketinggalan", stc("bad"), "bad"], ["st:none", "Belum diisi", stc("none"), "none"], ["late", "Lewat update", late, "bad"]]
+  const sChips = [["all", "Semua", subs.length, ""], ["st:ok", "Ikut jadual", stc("ok"), "ok"], ["st:warn", "Perlu perhatian", stc("warn"), "warn"], ["st:bad", "Ketinggalan", stc("bad"), "bad"], ["st:none", "Belum diisi", stc("none"), "none"], ["late", "Lewat lapor", late, "bad"]]
     .concat(mine.length ? [["mine", "Sub-inisiatif saya", mine.length, "mine"]] : []);
   const view2 = S.iview === "table" ? "table" : "tree";
   // paparan jadual: senarai rata yang boleh disusun
@@ -1228,9 +1245,9 @@ async function home() {
   const th = (k, t, cls = "") => `<th class="${cls}"><button type="button" class="srt${SK.k === k ? " on" : ""}" data-act="isort" data-k="${k}">${t}${SK.k === k ? (SK.d > 0 ? " ↑" : " ↓") : ""}</button></th>`;
   const table = `<div class="tbox fitbox" data-min="320"><table class="tbl itbl"><thead><tr>${th("id", "Kod")}${th("name", "Sub-inisiatif")}${th("st", "Negeri")}<th>Status</th>${th("pct", "Capaian")}${th("gap", "Jurang", "n")}${th("pm", "PM")}</tr></thead><tbody>
     ${flat.map((n) => { const g = gapOf(n); return `<tr class="${myIds.has(n.id) ? "mine" : ""}"><td><a href="#/s/${n.id}"><b>${n.id}</b></a></td><td class="nmc">${esc(n.name)}</td><td>${n.state ? esc(stName(n.state)) : "Nasional"}</td><td><span class="st ${n.m.status[1]}">${n.m.status[0]}</span>${n.m.late.lv ? " " + lateFlag(n.m.late) : ""}</td><td class="pgc">${bar(n.m.pct, n.m.target != null ? n.m.expected : null, n.m.status[1] === "none" ? "" : n.m.status[1])}</td><td class="n ${g == null ? "" : g >= 0 ? "ok" : g >= -15 ? "warn" : "bad"}">${g == null ? "–" : (g > 0 ? "+" : "") + g}</td><td>${esc(n.pm ? n.pm.name || n.pm.email : "belum dilantik")}</td></tr>`; }).join("") || `<tr><td colspan="7">${empty("search", "Tiada sub-inisiatif yang sepadan")}</td></tr>`}</tbody></table></div>`;
-  view.innerHTML = `${pstrip({ title: "Inisiatif", sub: `Update ${mon(p.y, p.m)} sebelum <b>${dueTxt(p.due)}</b> · hari ini ${dmy(ME.today)}`,
+  view.innerHTML = `${pstrip({ title: "Inisiatif", sub: `Laporan ${mon(p.y, p.m)} sebelum <b>${dueTxt(p.due)}</b> · hari ini ${dmy(ME.today)}`,
       figs: [[rmFmt(sum(subs, "va30")), "nilai ditambah setahun 2030"], [rmFmt(sum(subs, "va35")), "nilai ditambah setahun 2035"],
-        [subs.filter((n) => n.m.submitted).length + " / " + subs.length, "butiran sub-inisiatif lengkap", subs.every((n) => n.m.submitted) ? "ok" : "warn"], [String(late), "lewat update bulanan", late ? "bad" : "ok"]] })}
+        [subs.filter((n) => n.m.submitted).length + " / " + subs.length, "butiran sub-inisiatif lengkap", subs.every((n) => n.m.submitted) ? "ok" : "warn"], [String(late), "lewat laporan bulanan", late ? "bad" : "ok"]] })}
     <section class="regsec isec" id="struktur">
       ${tasks ? `<p class="myline"><span class="ml">Sub-inisiatif saya</span> ${tasks}</p>` : ""}
       <div class="itools">
@@ -1238,7 +1255,7 @@ async function home() {
         ${states.length ? `<select data-input="scope" aria-label="Skop">
           <option value="ALL" ${S.scope === "ALL" ? "selected" : ""}>Nasional dan negeri</option><option value="NAT" ${S.scope === "NAT" ? "selected" : ""}>Nasional sahaja</option>
           ${states.map((c) => `<option value="S:${c}" ${S.scope === "S:" + c ? "selected" : ""}>${esc(stName(c))}</option>`).join("")}</select>` : ""}
-        <div class="seg" role="group" aria-label="Paparan"><button type="button" data-act="iview" data-v="tree" aria-pressed="${view2 === "tree"}">Pokok</button><button type="button" data-act="iview" data-v="table" aria-pressed="${view2 === "table"}">Jadual</button></div>
+        <div class="seg" role="group" aria-label="Paparan"><button type="button" data-act="iview" data-v="tree" aria-pressed="${view2 === "tree"}">Hierarki</button><button type="button" data-act="iview" data-v="table" aria-pressed="${view2 === "table"}">Jadual</button></div>
         <details class="more"><summary aria-label="Lagi tindakan">⋯</summary><div>${view2 === "tree" ? `<button type="button" data-act="openAll">Buka semua</button><button type="button" data-act="closeAll">Tutup semua</button>` : ""}<button type="button" data-act="fva">${S.filter === "va" ? "✓ " : ""}Ada unjuran nilai ditambah</button>${DEMO ? "" : `<button type="button" data-act="csv">Muat turun CSV</button>`}</div></details>
       </div>
       <div class="schips" role="group" aria-label="Tapis ikut status">${sChips.map(([k, t, c, cls]) => `<button type="button" class="sc ${cls}" data-act="flt" data-f="${k}" aria-pressed="${(S.filter || "all") === k}">${t}<b>${c}</b></button>`).join("")}</div>
@@ -1279,7 +1296,7 @@ function det(d) {
   let h = `<div class="det"><div class="dg"><div><h4>Pengurus sub-inisiatif</h4>${who("PM", d.pm)}<br>${who("APM", d.apm)}${d.node.lead_agency ? `<div class="note">Agensi peneraju: ${esc(d.node.lead_agency)}</div>` : ""}</div>
     <div><h4>Status ${YNOW()}</h4><span class="st ${m.status[1]}">${m.status[0]}</span>${m.pct != null ? ` <span class="note">progress ${m.pct}% daripada sasaran, dijangka ${m.expected}% setakat ini</span>` : ""}
       <br><span class="note">${m.kpi ? `${esc(m.kpi.name)}: ${fmt(m.ytd, 2)} / ${fmt(m.target, 2)} ${esc(m.kpi.unit || "")}` : "KPI utama belum ditetapkan"}</span>
-      <br>${m.late.lv ? `${lateFlag(m.late)} <span class="note">${m.late.missing.map((x) => mon(x.y, x.m)).join(", ")}</span>` : `<span class="note">Update terakhir ${m.lastAt ? dmy(m.lastAt) : "belum ada"}</span>`}</div></div>`;
+      <br>${m.late.lv ? `${lateFlag(m.late)} <span class="note">${m.late.missing.map((x) => mon(x.y, x.m)).join(", ")}</span>` : `<span class="note">Laporan terakhir ${m.lastAt ? dmy(m.lastAt) : "belum ada"}</span>`}</div></div>`;
   if (c.editor) h += `<h4>Kemas kini pantas</h4><div class="myq">${qKpiMonth(id, m)}</div>`;
   h += "<h4>Butiran sub-inisiatif</h4>";
   if (D && D.submitted_at) {
@@ -1300,7 +1317,7 @@ function det(d) {
     h += `<h4>Komen (${d.comments.length})</h4>` + (roots.length ? roots.map((r) => `<div class="cmx">${esc(r.body)}<small>${esc(r.name || r.email)} · ${esc(r.role_label || "")} · ${dmy(r.at)}${d.comments.filter((x) => x.parent_id === r.id).length ? ` · ${d.comments.filter((x) => x.parent_id === r.id).length} balasan` : ""}</small></div>`).join("") : empty("msg", "Tiada komen"));
     if (c.manager) h += `<form class="tools" data-form="qc" data-id="${id}" style="margin:8px 0 0"><input name="body" required placeholder="Tulis komen untuk PM dan APM" aria-label="Komen" style="flex:1 1 260px;width:auto"><button class="btn" type="submit">Hantar komen</button></form>`;
   }
-  h += `<div class="tools" style="margin-bottom:0"><a class="btn ${c.editor ? "pri" : ""}" href="#/s/${id}">${c.editor ? "Kemas kini butiran, sasaran dan update bulanan" : "Buka halaman penuh"}</a></div>`;
+  h += `<div class="tools" style="margin-bottom:0"><a class="btn ${c.editor ? "pri" : ""}" href="#/s/${id}">${c.editor ? "Kemas kini butiran, sasaran dan laporan bulanan" : "Buka halaman penuh"}</a></div>`;
   return h + "</div>";
 }
 
@@ -1399,7 +1416,7 @@ async function sub(id) {
         return { kpi_id: Number(i.dataset.kpi), value: i.value === "" ? null : Number(i.value), note: n ? n.value : "", changed: i.value !== i.dataset.orig || (n && n.value !== n.dataset.orig) }; }).filter((x) => x.changed);
       if (!items.length) { toast("Tiada perubahan."); return; }
       await api("PUT", `/node/${id}/monthly`, { year: S.my, month, items });
-      toast(`Update ${ME.months[month - 1]} disimpan bagi ${items.length} KPI.`); await again();
+      toast(`Laporan ${ME.months[month - 1]} disimpan bagi ${items.length} KPI.`); await again();
     });
     ACT.saveMonthly = (b) => busy(b, async () => {
       const row = b.closest("tr");
@@ -1500,7 +1517,7 @@ function secKpis(d, inner) {
     ${edit}</section>`;
 }
 
-// Laporan bulanan: tab "Update bulan ini" (semua KPI dalam satu borang), satu tab bagi setiap KPI, dan jadual tahunan.
+// Laporan bulanan: tab "Laporan bulan ini" (semua KPI dalam satu borang), satu tab bagi setiap KPI, dan jadual tahunan.
 const kpiPct = (k, v, tg) => (tg && v != null ? (k.direction === "turun" ? (v > 0 ? Math.round((tg / v) * 100) : 100) : Math.round((v / tg) * 100)) : null);
 const ytdOf = (k, rows) => (!rows.length ? null : k.type === "kadar" ? rows.slice().sort((a, b) => a.month - b.month)[rows.length - 1].value : rows.reduce((a, r) => a + r.value, 0));
 function kindPill(k) { return `<span class="pill ${k.kind === "outcome" ? "oc" : ""}">${k.kind === "outcome" ? "Outcome" : "Output"}</span>`; }
@@ -1522,7 +1539,7 @@ function secMonthly(d) {
   const per = ME.period, expected = d.metrics.expected;
   const tab = S.mtab && (S.mtab === "all" || S.mtab === "year" || S.mtab === "def" || ks.some((k) => String(k.id) === S.mtab)) ? S.mtab : !ks.length ? "def" : open ? "all" : "year";
   const yr = (k) => k.monthly.filter((r) => r.year === Y);
-  const tabs = [["all", open ? `Update ${mon(per.y, per.m)}` : "Ringkasan"], ...ks.map((k, i) => [String(k.id), `KPI ${i + 1}${k.is_primary ? " (utama)" : ""}`]), ["year", `Jadual ${Y}`], ["def", `KPI & sasaran${ed ? " (ubah)" : ""}`]];
+  const tabs = [["all", open ? `Laporan ${mon(per.y, per.m)}` : "Ringkasan"], ...ks.map((k, i) => [String(k.id), `KPI ${i + 1}${k.is_primary ? " (utama)" : ""}`]), ["year", `Jadual ${Y}`], ["def", `KPI & sasaran${ed ? " (ubah)" : ""}`]];
   const head = `<div class="tabs" role="tablist">${tabs.map(([id, t]) => `<button role="tab" data-act="mtab" data-t="${id}" aria-selected="${tab === id}">${esc(t)}</button>`).join("")}</div>`;
 
   let body = "";
@@ -1546,7 +1563,7 @@ function secMonthly(d) {
             <div><label>Catatan <small>pilihan</small></label><input data-note="${k.id}" data-orig="${esc(r && r.note || "")}" value="${esc(r && r.note || "")}" placeholder="contoh: 12 firma kohort 3"></div></div>`
             : `<p class="note">${ME.months[M - 1]}: ${r ? fmt(r.value, 2) : "belum dilapor"}</p>`}</div>`;
       }).join("")}</div>
-      ${open ? `<div class="tools"><button class="btn pri" type="submit">Hantar update ${ME.months[M - 1]} ${Y}</button><span class="note">Semua KPI dihantar sekali gus. Anda juga boleh kemas kini satu KPI melalui tab KPI.</span></div>` : ""}</form>`;
+      ${open ? `<div class="tools"><button class="btn pri" type="submit">Hantar laporan ${ME.months[M - 1]} ${Y}</button><span class="note">Semua KPI dihantar sekali gus. Anda juga boleh kemas kini satu KPI melalui tab KPI.</span></div>` : ""}</form>`;
   } else if (tab === "year") {
     body = `<div class="scroll"><table class="tbl mg"><thead><tr><th>KPI ${Y}</th>${ME.months.map((x) => `<th class="n">${x}</th>`).join("")}<th class="n">Setakat ini</th><th class="n">Sasaran</th><th class="n">%</th></tr></thead><tbody>
       ${ks.map((k) => { const mo = new Map(yr(k).map((r) => [r.month, r])), v = ytdOf(k, yr(k)), tg = k.targets[Y], pc = kpiPct(k, v, tg);
@@ -2531,24 +2548,26 @@ async function appointments() {
 // ---------- Sekretariat: peringatan ----------
 async function reminders() {
   const r = await api("GET", "/admin/reminders");
-  view.innerHTML = `<h1>Peringatan</h1><h2>Laporan bulanan lewat</h2>
-    <p class="lead">Sistem menghantar peringatan automatik setiap hari selepas tarikh akhir (hari ke-${r.deadline_day}), sekali bagi setiap bulan tertunggak. Lewat 1 bulan: PM dan APM. Lewat 2 bulan atau lebih: turut kepada pengurus teras/agenda.</p>
-    ${r.mailReady ? "" : `<div class="err">E-mel belum disetup (GRAPH_*). Peringatan akan direkod dalam outbox sahaja dan tidak dihantar.</div>`}
+  const NM = r.names || {}, ppl = (xs) => xs.map((e) => `<span class="ppl" title="${esc(e)}">${esc(NM[e] || e.split("@")[0])}</span>`).join("");
+  const how = (t) => `<details class="mdef hw"><summary>ⓘ Bagaimana ia berfungsi</summary><div>${t}</div></details>`;
+  view.innerHTML = `${pstrip({ title: "Peringatan", sub: "Hantar peringatan kepada PM/APM yang lewat melapor atau milestone yang hampir tiba.",
+      figs: [[fmt(r.items.length), "sub-inisiatif lewat lapor", r.items.length ? "bad" : "ok"], [fmt((r.ms || []).length), "milestone hampir tiba / lewat", (r.ms || []).length ? "warn" : "ok"]] })}
+    ${r.mailReady ? "" : `<p class="mnote">✉ E-mel belum disambungkan: peringatan direkod dalam sistem dan belum dihantar ke peti e-mel penerima.</p>`}
+    <div class="hrow"><h2>Laporan bulanan lewat</h2>${how(`Dihantar automatik setiap hari selepas tarikh akhir (hari ke-${r.deadline_day}), sekali bagi setiap bulan tertunggak. Lewat 1 bulan: PM dan APM. Lewat 2 bulan atau lebih: turut kepada pengurus teras/agenda.`)}</div>
     ${r.items.length ? `<form data-form="send"><div class="scroll"><table class="tbl"><thead><tr><th><input type="checkbox" id="allchk" aria-label="Pilih semua"></th><th>Sub-inisiatif</th><th>Tertunggak</th><th>Kepada</th><th>Salinan</th><th>Auto terakhir</th></tr></thead><tbody>
       ${r.items.map((x) => `<tr><td><input type="checkbox" name="ids" value="${x.id}"></td><td><a href="#/s/${x.id}"><b>${x.id}</b></a> ${esc(x.name)}</td>
-        <td><span class="flag l${x.lv}">${x.missing.join(", ")}</span><div class="note">${x.days} hari lewat</div></td><td>${x.to.map(esc).join("<br>") || `<span class="st bad">tiada PM/APM</span>`}</td><td>${x.cc.map(esc).join("<br>") || "–"}</td><td class="note">${x.sentBefore ? dmyt(x.sentBefore) : "belum"}</td></tr>`).join("")}
+        <td><span class="flag l${x.lv}">${x.missing.join(", ")}</span><div class="note">${x.days} hari lewat</div></td><td>${ppl(x.to) || `<span class="st bad">tiada PM/APM</span>`}</td><td>${ppl(x.cc) || "–"}</td><td class="note">${x.sentBefore ? dmyt(x.sentBefore) : "belum"}</td></tr>`).join("")}
       </tbody></table></div><div class="tools"><button class="btn pri" type="submit">Hantar peringatan sekarang kepada yang dipilih</button></div></form>`
       : `<div class="okbox">Tiada sub-inisiatif yang lewat melapor hari ini (${dmy(r.today)}).</div>`}
-    <h2 style="margin-top:28px">Peringatan milestone</h2>
-    <p class="lead">Dihantar automatik setiap hari, sekali bagi setiap milestone: <b>${r.ms_before_days} hari sebelum</b> tarikh sasaran dan <b>bila lewat</b> (kepada PM dan APM). Lewat lebih 30 hari: turut kepada pengurus teras/agenda.</p>
+    <div class="hrow" style="margin-top:28px"><h2>Peringatan milestone</h2>${how(`Dihantar automatik setiap hari, sekali bagi setiap milestone: <b>${r.ms_before_days} hari sebelum</b> tarikh sasaran dan <b>bila lewat</b> (kepada PM dan APM). Lewat lebih 30 hari: turut kepada pengurus teras/agenda.`)}</div>
     ${(r.ms || []).length ? `<form data-form="sendMs"><div class="fitbox" data-min="260"><table class="tbl"><thead><tr><th><input type="checkbox" id="allms" aria-label="Pilih semua"></th><th>Milestone</th><th>Sasaran</th><th>Jenis</th><th>Kepada</th><th>Salinan</th><th>Auto terakhir</th></tr></thead><tbody>
       ${r.ms.map((x) => `<tr><td><input type="checkbox" name="ms" value="${x.id}"></td><td><a href="#/s/${x.node_id}"><b>${x.node_id}</b></a> ${esc(x.name)}<div class="note">${esc(x.status)}</div></td>
         <td class="nw">${dmy(x.due)}<div class="note">${x.days < 0 ? `${-x.days} hari lewat` : x.days === 0 ? "hari ini" : `dalam ${x.days} hari`}</div></td>
         <td><span class="flag ${x.kind === "ms_tiba" ? "l0" : x.kind === "ms_lewat" ? "l1" : "l2"}">${esc(x.label)}</span></td>
-        <td>${x.to.map(esc).join("<br>") || `<span class="st bad">tiada PM/APM</span>`}</td><td>${x.cc.map(esc).join("<br>") || "–"}</td><td class="note">${x.sentBefore ? dmyt(x.sentBefore) : "belum"}</td></tr>`).join("")}
+        <td>${ppl(x.to) || `<span class="st bad">tiada PM/APM</span>`}</td><td>${ppl(x.cc) || "–"}</td><td class="note">${x.sentBefore ? dmyt(x.sentBefore) : "belum"}</td></tr>`).join("")}
       </tbody></table></div><div class="tools"><button class="btn pri" type="submit">Hantar peringatan milestone sekarang</button></div></form>`
       : `<div class="okbox">Tiada milestone yang hampir tiba atau lewat.</div>`}
-    ${ME.user.is_admin && !ME.user.admin_region ? `<h2 style="margin-top:28px">Peti keluar</h2><p class="lead">50 e-mel terkini daripada sistem (peringatan, pelantikan, status program).${r.mailReady ? "" : " E-mel belum disetup, jadi semuanya direkod di sini sahaja dan belum dihantar."}</p><div id="obox"><p class="note">Memuatkan…</p></div>` : ""}`;
+    ${ME.user.is_admin && !ME.user.admin_region ? `<h2 style="margin-top:28px">Peti keluar</h2><p class="note">50 e-mel terkini daripada sistem (peringatan, pelantikan, status program).</p><div id="obox"><p class="note">Memuatkan…</p></div>` : ""}`;
   const all = document.getElementById("allchk");
   if (all) all.addEventListener("change", () => view.querySelectorAll("input[name=ids]").forEach((i) => (i.checked = all.checked)));
   const ob = document.getElementById("obox");

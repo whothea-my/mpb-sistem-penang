@@ -1636,3 +1636,33 @@ tr.pgh{display:none !important}
 @media (max-width:640px){#bnav{top:auto;height:auto;min-height:0;max-height:none;margin:0;border:0;background-image:none;transform:none}}
 .pgmore .lnk{background:none;border:0;padding:6px 4px;color:var(--acc);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;font-size:13px;font-weight:600}
 .fitbox:has(tr.pgh) .more-s{display:none}
+
+/* ===== Fasa 2: kemasan ===== */
+/* 8. kad Kemas Kini: merah hanya bila lewat, kuning bila belum */
+.mycard.pend{border-left:4px solid var(--c-warn)}
+/* 13. Peringatan: nama penerima, nota e-mel ringkas, penerangan dalam ⓘ */
+.ppl{display:inline-block;background:var(--soft);border-radius:999px;padding:2px 10px;margin:0 4px 4px 0;font-size:13px;white-space:nowrap}
+.mnote{display:inline-block;background:#fff6dd;color:#6b4a00;border-radius:10px;padding:8px 14px;font-size:13px;margin:0 0 14px}
+.hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:8px 0 10px}.hrow h2{margin:0}
+.hw>summary{font-size:13px;color:var(--acc);font-weight:600;cursor:pointer;list-style:none}
+.hw>div{max-width:560px}
+/* 15. halaman tanpa akses */
+.noacc{max-width:520px;margin:60px auto;text-align:center}.noacc .empty{margin-bottom:16px}
+/* 14. Utama PM: kotak ikut kandungan, tiada ruang kosong besar */
+.dash .dbody{height:auto;max-height:clamp(200px,calc(100vh - var(--navh,113px) - 470px),340px);min-height:0}
+.dash>section,.dash>div{align-self:start}
+/* 10. saiz teks minimum 12px */
+.cnt,.pfgo,.ptab .cnt,nav.pn .bell .cnt,.msx .lw,.iss,.chip,.bdg,.flag,.org,.pill,.note,small,.mgt td[data-label]::before,table.cardt td::before{font-size:max(12px,1em)}
+.pfgo{font-size:12px !important}.cnt{font-size:12px}
+.fitbox .tbl td .note,.fitbox .tbl td.note{font-size:12px}
+/* 11. sasaran sentuhan: minimum 40px di telefon, 34px di desktop */
+.btn.sm,select.qsel,.kbtn,.srt{min-height:34px}
+@media (max-width:760px){
+  .btn,.btn.sm,select,input[type=search],input[type=text],input[type=number],.ptab button,.mfb,.seg button,.pgmore .lnk{min-height:42px}
+  .ptab button{padding-left:12px;padding-right:12px}
+  .fitbox .tbl td a,.mgt td a{display:inline-block;min-height:28px;padding:4px 0}
+}
+.cdlg{position:fixed;inset:0;z-index:50;background:rgba(11,21,40,.45);display:grid;place-items:center;padding:16px;animation:tIn .15s ease-out}
+.cdlg .cbox{background:#fff;border-radius:16px;max-width:440px;width:100%;padding:22px 22px 18px;box-shadow:0 24px 60px rgba(11,21,40,.35)}
+.cdlg h3{margin:0 0 8px;font-size:18px}.cdlg p{margin:0 0 18px;color:#4a5468;line-height:1.5}
+.cdlg .cbtn{display:flex;justify-content:flex-end;gap:10px}
