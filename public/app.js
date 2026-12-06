@@ -636,21 +636,29 @@ function roleFigs(h, mg) {
 }
 
 // ---------- Dashboard pengurusan (Sekretariat, Pengurusan atasan, Pengurus teras/agenda) ----------
-function mgmtBlock(mg, extra = []) {
-  const s = mg.summary, R = mg.rows;
-  // Susunan tab: prestasi PM/APM, program, kemudian tab tambahan (teras, sub-inisiatif, milestone, tugasan), akhir sekali laporan PM/APM.
-  const tB = tabBar("um", [["pm", "Prestasi PM/APM", s.late || ""], ["prog", "Program", s.pWarn + s.pBad || ""], ...extra.map(([k, t, n]) => [k, t, n]), ["feed", "Laporan PM/APM", s.openComments || ""]]);
+function mgmtBlock(mg, extra = [], ups = "") {
+  const s = mg.summary, R = mg.rows, T0 = Date.parse(mg.today);
+  // Tab: Prestasi PM/APM, Program, (Kemajuan teras, Milestone), Laporan & aktiviti.
+  const tB = tabBar("um", [["pm", "Prestasi PM/APM", s.late || ""], ["prog", "Program", s.pWarn + s.pBad || ""], ...extra.map(([k, t, n]) => [k, t, n]), ["feed", "Laporan & aktiviti", s.openComments || ""]]);
   const sev = (r) => (r.late.lv ? 10 + r.late.lv : 0) + ({ bad: 3, warn: 2, none: 1, ok: 0 }[r.status[1]] || 0);
   const rows = R.slice().sort((a, b) => sev(b) - sev(a) || a.id.localeCompare(b.id));
   const rep = (r) => !r.submitted ? `<span class="st none">Butiran belum diisi</span>` : r.late.lv ? `<span class="st ${r.late.lv >= 2 ? "bad" : "warn"}" title="${esc(r.late.missing.join(", "))}">Lewat ${r.late.missing.length} bulan</span>` : `<span class="st ok">Ikut jadual</span>`;
   const who = (x) => (x ? `<span title="${esc(x.org || "")}">${esc(x.name)}</span>` : `<span class="st bad">belum dilantik</span>`);
-  const pmT = `<div class="fitbox" data-min="300"><table class="tbl mgt"><thead><tr><th>Sub-inisiatif</th><th>PM / APM</th><th>Laporan</th><th>Capaian KPI</th><th>Milestone · program</th><th></th></tr></thead><tbody>
-    ${rows.map((r) => `<tr><td><a href="#/s/${r.id}"><b>${r.id}</b></a><span class="sn" title="${esc(r.name)}">${esc(r.name)}</span></td>
+  const recent = (r) => r.reminded && T0 - Date.parse(r.reminded) < 7 * 864e5;
+  const tags = (r) => [r.late.lv ? "late" : "", r.status[1] === "bad" ? "bad" : "", r.pct != null && r.pct >= r.expected ? "top" : ""].join(" ");
+  const nTop = rows.filter((r) => r.pct != null && r.pct >= r.expected).length;
+  const fl = [["all", "Semua", rows.length], ["late", "Lewat lapor", s.late], ["bad", "Ketinggalan", s.bad], ["top", "Mendahului", nTop]];
+  const exp = rows.length ? rows[0].expected : 0;
+  const ms = (r) => (r.ms.total ? `${r.ms.done}/${r.ms.total} siap${r.ms.late ? ` · <span class="st bad">${r.ms.late} lewat</span>` : ""}` : `<span class="note">–</span>`);
+  const pg = (r) => (r.progs.n ? `${r.progs.n} program${r.progs.off ? ` · <span class="st warn">${r.progs.off} perlu perhatian</span>` : ""}` : "");
+  const pmT = `<div class="mfl" role="group" aria-label="Tapis">${fl.map(([k, t, n], i) => `<button type="button" class="mfb${i ? "" : " on"}" data-act="mFilt" data-f="${k}">${t} <b>${n}</b></button>`).join("")}</div>
+    <div class="fitbox" data-min="300"><table class="tbl mgt" id="mgtPm"><thead><tr><th>Sub-inisiatif</th><th>PM / APM</th><th>Laporan</th><th>Capaian KPI <span class="note">(jangkaan ${exp}%)</span></th><th>Milestone · program</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => `<tr data-t="${tags(r)}"><td><a href="#/s/${r.id}"><b>${r.id}</b></a><span class="sn" title="${esc(r.name)}">${esc(r.name)}</span></td>
       <td class="pmw">${who(r.pm)}<br>${who(r.apm)}</td>
-      <td class="nw">${rep(r)}<div class="note">${r.last ? "kemas kini " + agoTxt(r.last) : "belum kemas kini"}${r.reminded ? `<br>diingatkan ${agoTxt(r.reminded)}` : ""}</div></td>
-      <td class="nw">${kbar(r.pct)}<div class="note">jangkaan ${r.expected}%</div></td>
-      <td class="nw">${r.ms.done}/${r.ms.total} siap${r.ms.late ? ` · <span class="st bad">${r.ms.late} lewat</span>` : ""}<div class="note">${r.progs.n} program${r.progs.off ? ` · <span class="st warn">${r.progs.off} perlu perhatian</span>` : ""}</div></td>
-      <td class="nw act">${r.canRemind && r.late.lv ? `<button class="btn sm" data-act="mRemind" data-id="${r.id}">Ingatkan</button>` : ""}<a class="btn sm" href="#/s/${r.id}" data-ulas>Ulas</a></td></tr>`).join("")}
+      <td class="nw">${rep(r)}<div class="note">${r.last ? "kemas kini " + agoTxt(r.last) : "belum kemas kini"}</div></td>
+      <td class="nw">${kbar(r.pct)}</td>
+      <td class="nw">${ms(r)}<div class="note">${pg(r)}</div></td>
+      <td class="nw act">${r.canRemind && r.late.lv ? (recent(r) ? `<span class="note" title="Peringatan terakhir ${dmyt(r.reminded)}">Diingatkan ${agoTxt(r.reminded)}</span>` : `<button class="btn sm" data-act="mRemind" data-id="${r.id}">Ingatkan</button>`) : ""}<a class="ulas" href="#/s/${r.id}" data-ulas title="Beri ulasan" aria-label="Beri ulasan ${r.id}">${nic("msg")}</a></td></tr>`).join("")}
     </tbody></table></div>`;
   const P = mg.programs.slice().sort((a, b) => ({ bad: 0, warn: 1, none: 2, ok: 3 }[a.cls] - { bad: 0, warn: 1, none: 2, ok: 3 }[b.cls]) || a.code.localeCompare(b.code));
   const tbar = (x) => `<span class="tvk" title="Masa berlalu ${x.time ?? "–"}% · capaian KPI program ${x.pct ?? "–"}%"><i style="width:${Math.min(100, x.pct || 0)}%"></i><u style="left:${x.time ?? 0}%"></u></span>`;
@@ -661,12 +669,10 @@ function mgmtBlock(mg, extra = []) {
       <td><span class="st ${x.cls}">${esc(x.track)}</span></td>
       <td class="n nw">${x.firms}${x.target_firms ? `<span class="note"> / ${x.target_firms}</span>` : ""}${x.incomplete ? `<div class="note">${x.incomplete} data belum lengkap</div>` : ""}</td></tr>`).join("")}
     </tbody></table></div><p class="note">Bar: capaian KPI program. Garis tegak: peratus tempoh program yang telah berlalu.</p>` : empty("chart", "Tiada program dalam skop");
-  const fd = `<div class="mfeed"><div><h3>Catatan &amp; balasan PM/APM</h3>${mg.feed.length ? `<ul class="feed">${mg.feed.map((f) => `<li><span class="when">${agoTxt(f.at)}</span>
+  const fd = `<div class="mfeed c3"><div><h3>Catatan &amp; balasan PM/APM</h3>${mg.feed.length ? `<ul class="feed">${mg.feed.map((f) => `<li><span class="when">${agoTxt(f.at)}</span>
       <span class="k">${f.kind === "catatan" ? "Catatan " + esc(f.period) : "Balasan"}</span> <a href="#/s/${f.node}"><b>${f.node}</b></a> <span class="note">${esc(f.who || "")}</span><div class="ftx">${esc(f.text)}</div></li>`).join("")}</ul>` : empty("clock", "Belum ada catatan", "Catatan yang PM/APM tulis semasa update bulanan akan muncul di sini.")}</div>
-    <div><h3>Ulasan pengurusan belum dibalas (${mg.open.length})</h3>${mg.open.length ? `<ul class="feed">${mg.open.map((c) => `<li><span class="when">${agoTxt(c.at)}</span> <a href="#/s/${c.node}" data-ulas><b>${c.node}</b></a> <span class="note">${esc(c.who)}${c.role ? " · " + esc(c.role) : ""}</span><div class="ftx">${esc(c.text)}</div></li>`).join("")}</ul>` : empty("check", "Semua ulasan sudah dibalas")}</div></div>`;
-  const pill = (n, t, c) => `<span class="mpill ${c}"><b>${n}</b> ${t}</span>`;
-  return `<section class="hbox mgmt" aria-label="Dashboard pengurusan"><div class="mhd"><h2>Dashboard pengurusan</h2>
-      <div class="mpills">${pill(s.ok, "ikut jadual", "ok")}${pill(s.warn, "perlu perhatian", "warn")}${pill(s.bad, "ketinggalan", "bad")}${pill(s.none, "tiada data", "none")}<span class="msep"></span>${pill(s.late, "PM/APM lewat lapor", s.late ? "bad" : "ok")}${pill(s.pOk + "/" + s.progs, "program atas landasan", "")}</div></div>
+    <div><h3>Ulasan pengurusan belum dibalas (${mg.open.length})</h3>${mg.open.length ? `<ul class="feed">${mg.open.map((c) => `<li><span class="when">${agoTxt(c.at)}</span> <a href="#/s/${c.node}" data-ulas><b>${c.node}</b></a> <span class="note">${esc(c.who)}${c.role ? " · " + esc(c.role) : ""}</span><div class="ftx">${esc(c.text)}</div></li>`).join("")}</ul>` : empty("check", "Semua ulasan sudah dibalas")}</div>${ups ? `<div><h3>Kemas kini terkini</h3>${ups}<p class="note"><a href="#/aktiviti">Semua aktiviti 30 hari →</a></p></div>` : ""}</div>`;
+  return `<section class="hbox mgmt" aria-label="Dashboard pengurusan"><div class="mhd"><h2>Dashboard pengurusan</h2></div>
     ${tB.html}${tpanel("um", "pm", tB.cur, pmT)}${tpanel("um", "prog", tB.cur, prT)}${extra.map(([k, , , html]) => tpanel("um", k, tB.cur, html)).join("")}${tpanel("um", "feed", tB.cur, fd)}</section>`;
 }
 
@@ -718,16 +724,14 @@ async function utama() {
   const col = (...xs) => `<div class="mcols c${xs.length}">${xs.map(([t, html]) => `<div><h3>${t}</h3>${html}</div>`).join("")}</div>`;
   const mgExtra = () => [
     ["teras", "Kemajuan teras", "", `<div class="tgrid">${teras || empty("target", "Tiada sub-inisiatif dalam skop anda")}</div>`],
-    ["subi", "Sub-inisiatif", ex ? ex.bottom.length : "", ex ? col([`Perlu perhatian (${ex.bottom.length})`, execBlock(ex, "bot")], [`Mendahului jangkaan (${ex.top.length})`, execBlock(ex, "top")]) + `<p class="note">Bar: capaian KPI utama. Garis tegak: jangkaan setakat ini.</p>` : empty("chart", "Tiada data")],
     ["ms", "Milestone", MS.overdue.length, col([`Lewat (${MS.overdue.length})`, msList(MS.overdue, "check", "Tiada milestone lewat", "Semua milestone yang sepatutnya siap sudah selesai.")], [`Akan datang (${MS.next.length})`, msList(MS.next, "flag", "Tiada milestone akan datang")], [`Tertangguh (${MS.held.length})`, msList(MS.held, "check", "Tiada milestone tertangguh")])
       + `<p class="note">${MS.pctDue == null ? "" : `<b>${MS.pctDue}%</b> siap ikut jadual · `}<a href="#/milestone">Halaman Milestone →</a></p>`],
-    ["akt", "Tugasan & aktiviti", h.actions.length || "", col(...(ME.user.exec ? [] : [[`Tindakan seterusnya (${h.actions.length})`, acts]]), ["Kemas kini terkini", ups]) + `<p class="note"><a href="#/aktiviti">Semua aktiviti 30 hari →</a></p>`],
   ];
   view.innerHTML = `${pstrip({ crumb: `${dmy(T)}${roleTxt ? " · " + roleTxt : ""}`, title: `Selamat datang, ${esc(first)}`,
       sub: (ME.user.exec ? `Kedudukan pelaksanaan setakat ${dmy(T)}: ${h.count} sub-inisiatif.` : `Update <b>${mon(p.y, p.m)}</b> sebelum <b>${dueTxt(p.due)}</b> (${leftTxt(left)}) · ${h.count} sub-inisiatif.`)
         + (myNodeIds().size ? ` <a class="btn sm pri" href="#/saya">Pergi ke Kemas Kini →</a>` : ""),
       figs: roleFigs(h, mg) })}
-    ${mg ? mgmtBlock(mg, mgExtra()) : `<div class="dash">
+    ${mg ? mgmtBlock(mg, mgExtra(), ups) : `<div class="dash">
       <section class="hbox dcol"><h2>Sub-inisiatif</h2>${tA.html}<div class="dbody">${ex ? tpanel("u1", "bot", tA.cur, execBlock(ex, "bot")) + tpanel("u1", "top", tA.cur, execBlock(ex, "top")) : `${empty("chart", "Tiada data")}`}</div>
         <p class="note dfoot">Bar: capaian KPI utama. Garis tegak: jangkaan setakat ini.</p></section>
       <section class="hbox dcol">${ME.user.exec ? "<h2>Aktiviti</h2>" : "<h2>Tugasan &amp; aktiviti</h2>"}${tB.html}<div class="dbody">${ME.user.exec ? "" : tpanel("u2", "acts", tB.cur, acts)}${tpanel("u2", "ups", tB.cur, ups)}</div>
@@ -747,6 +751,11 @@ async function utama() {
   ACT.more5 = ACT.more;
   ACT.openT = (b) => { S.open.add(b.dataset.id); location.hash = "#/pantau"; };
   view.querySelectorAll("[data-ulas]").forEach((a) => a.addEventListener("click", () => { TABS.sub = "ulas"; }));
+  ACT.mFilt = (b) => {
+    view.querySelectorAll(".mfb").forEach((x) => x.classList.toggle("on", x === b));
+    const f = b.dataset.f;
+    view.querySelectorAll("#mgtPm tbody tr").forEach((tr) => { tr.hidden = f !== "all" && !tr.dataset.t.split(" ").includes(f); });
+  };
   ACT.mRemind = (b) => busy(b, async () => {
     const res = await api("POST", "/admin/reminders", { ids: [b.dataset.id] });
     toast(`${res.sent} peringatan dihantar/direkod kepada PM/APM ${b.dataset.id}.`);
