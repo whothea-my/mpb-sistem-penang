@@ -6,7 +6,7 @@ Versi **standalone Pulau Pinang**: sebiji seperti sistem NRO (`whothea-my/nro-sp
 - Inisiatif negeri, program, firma dan agensi negeri: Pulau Pinang sahaja. Agensi Kedah dan Perlis dibuang.
 - Pemantauan nasional (teras, agenda, 153 sub-inisiatif) dikekalkan seperti NRO.
 - Data demo (`pilot-data.sql`, dijana oleh `dev/build-pilot.mjs`): 14 inisiatif Pulau Pinang, 19 program, lebih 1,000 firma rekaan di 5 daerah (skala sama seperti NRO).
-- Cloudflare: Worker `mpb-sistem-penang`, D1 `mpb-penang` (dicipta semasa go live; isi `database_id` dalam `wrangler.toml`).
+- Cloudflare: Worker `mpb-sistem-penang`, D1 `db-penang`.
 - Panduan menghidupkan sistem: ikut `PANDUAN-NRO.md`, gantikan nama Worker dan D1 di atas.
 
 ---

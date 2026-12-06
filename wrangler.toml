@@ -13,8 +13,8 @@ crons = ["0 1 * * *"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "mpb-penang"
-database_id = "GANTI-SELEPAS-CIPTA-D1"   # dicipta semasa go live
+database_name = "db-penang"
+database_id = "d9235936-6c6c-49cb-8865-7dc881db091f"
 
 [vars]
 APP_URL = "https://mpb-sistem-penang.pemantauan.workers.dev"   # alamat Worker (subdomain akaun: pemantauan)
