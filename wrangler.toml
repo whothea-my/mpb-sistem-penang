@@ -17,7 +17,7 @@ database_name = "db-penang"
 database_id = "d9235936-6c6c-49cb-8865-7dc881db091f"
 
 [vars]
-APP_URL = "https://mpb-sistem-penang.pemantauan.workers.dev"   # alamat Worker (subdomain akaun: pemantauan)
+APP_URL = "https://mpb-sistem-penang.pages.dev"   # alamat Worker (subdomain akaun: pemantauan)
 ADMIN_EMAILS = "GANTI@mpc.gov.my"                           # Langkah 1: e-mel Sekretariat nasional, dipisah koma
 DEMO_LOGIN = "1"                                            # "1" = mod demo (data rekaan). Buang baris ini bila guna data sebenar.
 # Rahsia (JANGAN tulis di sini): SESSION_SECRET, CRON_KEY, DEMO_CODE -> `npx wrangler secret put NAMA`
